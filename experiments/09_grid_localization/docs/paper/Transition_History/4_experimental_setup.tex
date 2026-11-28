@@ -55,7 +55,7 @@ In the controlled-grid study the serving BS sits either at the grid center, wher
 % src: configs/ne_bs_voronoi_25x25_config.jsonc (BS [116,116,10]); FINAL_REPORT.md §4.1 (interferers); FINAL_REPORT.md §5.6 (uniform NLOS primary); CONTINUE_HERE.md §3 (per-segment mixed runner)
 In the macro-cell study the serving BS sits off-grid to the north-east, again with two interfering sites. The primary realization of this study uses a single UMi NLOS propagation profile for every user. A second realization assigns each of four Voronoi regions its own profile, LOS for the park to the north and the highway to the south-west and NLOS for the shopping district to the south-east and the residential area to the south, and generates each scenario segment of a trajectory as an independent channel; it serves to test how propagation conditions change the result.
 
-\begin{figure}[h]
+\begin{figure}[htbp]
   \centering
   \includegraphics[width=0.95\textwidth]{fig_study_maps}
   \caption{The controlled grid with its two serving-BS placements~(left) and the macro cell with its four Voronoi regions~(right), at the same scale. Filled and open markers give the center and corner placements; arcs give the range from the macro-cell BS.}
@@ -104,7 +104,7 @@ In the macro-cell study, each snapshot carries $13$ channels, all computable fro
 % src: CSI-Location experiments_ablation/model_zoo.py (build_classical, build_net, training constants); master_benchmark_rerun_summary.json (n_params)
 The macro-cell study evaluates seven estimators spanning five algorithmic paradigms, listed in Table~\ref{tab:estimators}: $k$-NN, Random Forest, XGBoost, a gated recurrent unit~(GRU) network, and three one-dimensional convolutional neural networks~(1D-CNN), one with an AoA-validity channel and one with temporal self-attention. We hold the hyperparameters fixed across history depths, so that the input window is the only factor that varies within a model; their values are given in Appendix~\ref{app:hyperparameters}. The controlled-grid study uses Random Forest and XGBoost classifiers together with a 1D-CNN and a GRU, and the $25\times25$ runs use Random Forest and XGBoost regressors together with the same two sequence models.
 
-\begin{table}[h]
+\begin{table}[htbp]
   \centering
   \caption{Estimators used in the macro-cell study.}
   \label{tab:estimators}

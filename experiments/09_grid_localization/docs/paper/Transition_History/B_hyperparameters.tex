@@ -1,8 +1,8 @@
 \section{Model Hyperparameters}
 \label{app:hyperparameters}
 
-% src: CSI-Location experiments_ablation/model_zoo.py (build_classical, protocol constants, architectures); master_benchmark_rerun_summary.json (n_params)
-Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell estimators of Section~\ref{subsec:estimators}. These hyperparameters are fixed at every history depth.
+% src: CSI-Location experiments_ablation/model_zoo.py (build_classical, protocol constants, architectures); master_benchmark_rerun_summary.json (n_params); experiments_ablation/device_generalization.py GRURegressor (hidden 64, epochs 40, patience 5, lr 2e-3, weight decay 1e-3, 10 % validation users)
+Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell estimators of Section~\ref{subsec:estimators}, and of the two models of the shared-environment and device studies. These hyperparameters are fixed at every history depth.
 
 \begin{table}[h]
   \centering
@@ -21,6 +21,11 @@ Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell 
     1D-CNN + attention & As the 1D-CNN, followed by a four-head temporal self-attention block with learned positional embeddings; $199{,}748$ parameters \\
     GRU & Two recurrent layers of $128$ units, dropout $0.30$, a $256$-unit shared trunk and the same three heads; $254{,}468$ parameters \\
     Neural training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-2}$, batch size $512$, Huber loss with weights $1.0$, $0.2$ and $0.05$ on position, speed and uncertainty, at most $60$ epochs, early stopping after $8$ epochs without improvement on the test users \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Shared-environment and device studies (Sections~\ref{subsec:shared-env} and~\ref{sec:results-devices})}} \\
+    XGBoost & As above \\
+    GRU & One recurrent layer of $64$ units; its last state feeds a $64$-unit ReLU layer and a two-dimensional position output; inputs and targets standardized on the training users \\
+    GRU training & AdamW, learning rate $2\times10^{-3}$, weight decay $10^{-3}$, batch size $512$, Huber loss on position, at most $40$ epochs, early stopping after $5$ epochs without a \SI{0.02}{\meter} improvement on \SI{10}{\percent} of the training users held out for validation \\
     \bottomrule
   \end{tabularx}
 \end{table}

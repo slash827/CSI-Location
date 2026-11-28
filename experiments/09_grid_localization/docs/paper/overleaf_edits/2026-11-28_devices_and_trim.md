@@ -79,3 +79,24 @@ criticizing [16] is still open.
 - Static check of the whole source: every `\ref` has a `\label`, no duplicate labels, environments and braces
   balance (80 labels, 117 references).
 - A local pdflatex run hung (MiKTeX), as on 2026-11-16, so compile on Overleaf.
+
+## Follow-up upload (2026-11-29): log warnings and appendix completeness
+
+Files: `main.tex`, `4_experimental_setup.tex`, `5_results_consistent_gain.tex`, `12_limitations.tex`,
+`A_reproducibility.tex`, `B_hyperparameters.tex`.
+
+- `main.tex`: `\setlength{\headheight}{14pt}` (fancyhdr warning).
+- `4_experimental_setup.tex`: the study-map figure and the estimator table use `[htbp]` instead of `[h]`.
+- `5_results_consistent_gain.tex`: `\texorpdfstring` in the 25×25 subsection title, so the PDF bookmark
+  reads "25x25".
+- `B_hyperparameters.tex`: rows for the GRU and XGBoost of the shared-environment and device studies
+  (one 64-unit layer, early stopping on 10 % held-out training users), which the table did not cover.
+- `A_reproducibility.tex`: the shared-environment and device studies use seeds 42–46, which the seed list
+  did not include.
+- `12_limitations.tex`: new paragraph disclosing that the four neural macro-cell models stop training on the
+  test users' error (stated only in Appendix B before, and confirmed in `model_zoo.py`, `train_deep`).
+
+Motivation: Ghosh, Saim and Jiang, "AI Reviews Are Biased Towards the Appendix" (arXiv:2611.17811, 2026)
+report that LLM reviewers take more than half of their criticisms from the appendix, mostly on
+methodology. The appendix was therefore checked for undocumented models, inconsistent seeds and
+methodological details that the main text does not state.

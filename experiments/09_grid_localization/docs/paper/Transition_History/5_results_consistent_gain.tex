@@ -58,7 +58,7 @@ The controlled grid was simulated under three propagation settings, each with th
 % src: comparison_sets.csv (aoa_gain_pp BASE_H3 -> BASE_A_H3, XGBoost: centre 20.9 / 19.5 / 38.5; NE 4.0 / 1.0 / 6.2; history gain with AoA in m: centre 0.21-0.61, NE 0.74-2.03); results_summary.csv of centre_bs_mixed_30 (device parameters: XGB 59.2 -> 66.7 %, RF 65.7 -> 71.8 %)
 The BS placement decides how much the angle is worth, whereas history helps at both placements. With history already in the input, adding AoA raised XGBoost's accuracy by $19.5$ to $38.5$ points with the BS at the center but by only $1.0$ to $6.2$ points beyond the corner, from where the whole grid falls within a wedge of about \ang{52} that a \ang{5} codebook barely resolves. Correspondingly, with AoA available, history lowers the error more beyond the corner~($0.7$ to \SI{2.0}{\meter}) than at the center~($0.2$ to \SI{0.6}{\meter}), where the angle already leaves little error to remove. Because RSS and SINR are stacked in absolute form, history could also be helping only by identifying the device; however, supplying the device parameters directly leaves a history gain of $6$ to $8$ points on top of them.
 
-\subsection{The $25\times25$ Regression Runs}
+\subsection{The \texorpdfstring{$25\times25$}{25x25} Regression Runs}
 \label{subsec:gain-regression}
 
 % src: docs/results_of_record/regression_25x25_2026_10/{umilos,nlos,mixed}_30_fixednoise/{tuned,segment_shuffle}/results_summary.csv and sequence_vs_trees/all_mae.md (UMi LOS RF 14.52 -> 17.06, shuffled 14.73 -> 18.32; XGB 29.39 -> 13.72; NLOS XGB 33.25 -> 24.51, RF 29.32 -> 26.61; mixed XGB 29.89 -> 20.46, RF 24.33 -> 23.19); features_test (RF hybrid 8.14 vs 8.85; mixed 11.96 vs 11.75)
