@@ -49,6 +49,13 @@ The constant guess, the ranging resolution of a single RSS reading, and the erro
 % src: figure_scripts/python/make_figures_diagnostic.py error_cdf()
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
+  \includegraphics[width=\textwidth]{fig_macro_error_map}
+  \captionof{figure}{Macro cell, uniform NLOS: mean position error per grid point, XGBoost at $h=0$ and $h=5$, per device group, one user split. The star marks the serving BS.}
+  \label{fig:macro-error-map}
+\end{minipage}\par\medskip
+% src: figure_scripts/fig_macro_error_map.m (MATLAB); data/macro_uniform_nlos_errors_seed42.csv (moved from Section 5 on 2026-11-28)
+\par\medskip\noindent\begin{minipage}{\textwidth}
+  \centering
   \includegraphics[width=0.75\textwidth]{fig_trajectories}
   \captionof{figure}{Macro cell: true track and predicted positions of the median single-antenna~(left) and multi-antenna~(right) test user, XGBoost at $h=0$ and $h=5$, one split.}
   \label{fig:trajectories}
@@ -117,7 +124,7 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
 \label{app:propagation}
 
 % src: mixed_propagation_2026_09/pathloss_fit_summary.json zones.LOS (gamma 2.578, sigma 7.67 dB, R^2 0.261), zones.NLOS (gamma 3.595, sigma 11.89 dB, R^2 0.069); followup_2026_10/mixed_propagation/region_gain_did_vs_uniform.json (20 seeds: gap 1.81 +- 0.27 uniform, 1.54 +- 0.24 mixed; difference -0.27 +- 0.25; RF -0.01 +- 0.18)
-In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations, \SI{-0.27 +- 0.25}{\meter} for XGBoost, is not distinguishable from zero. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs.
+In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations, \SI{-0.27 +- 0.25}{\meter} for XGBoost, is not distinguishable from zero. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs, and Figure~\ref{fig:blocked} the gain through a blocked line of sight by the width of the blockage.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
@@ -126,6 +133,14 @@ In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and 
   \label{fig:los-nlos}
 \end{minipage}\par\medskip
 % src: figure_scripts/python/make_figures_followup.py region_control()
+
+\par\medskip\noindent\begin{minipage}{\textwidth}
+  \centering
+  \includegraphics[width=0.7\textwidth]{fig_blocked_by_width}
+  \captionof{figure}{Blocked line of sight: reduction in multi-antenna error from $h=0$ to $h=5$ inside the blocked stretch, by strip width, with the mean outside it as a band. Seed-paired means over $20$ user splits with \SI{95}{\percent} Student-$t$ intervals.}
+  \label{fig:blocked}
+\end{minipage}\par\medskip
+% src: figure_scripts/python/make_figures_followup.py blocked_by_width() (moved from Section 5 on 2026-11-28)
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering

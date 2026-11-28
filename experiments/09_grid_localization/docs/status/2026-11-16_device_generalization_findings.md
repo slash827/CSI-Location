@@ -1,6 +1,6 @@
-# Device generalization: findings for Dudi's three questions (2026-11-16)
+# Device Heterogeneity and Generalization in History-Based Single-BS Localization
 
-This note answers the three questions Dudi raised about the single-BS localization work:
+This note addresses three questions on device heterogeneity in single-BS localization:
 (a) whether to use absolute values, differences between reports, or both;
 (b) how the models generalize to devices they have not seen;
 (c) how performance changes as devices become more heterogeneous.
@@ -18,7 +18,7 @@ the arms and how to reproduce them).
   fading is still drawn separately, so the environment is only partly shared. Three such
   environments exist: two with mixed LOS/NLOS regions and one with uniform NLOS.
 - **Inputs.** RSS and SINR only; no angle of arrival unless stated. Four representations of the
-  last h + 1 reports: a single report (h = 0), the levels as received, the differences between
+  last h + 1 reports: a single report (h = 0), the levels as received (absolute values), the differences between
   consecutive reports, and both together.
 - **Models.** A GRU (one layer) and XGBoost. Five splits of the users, 80 % for training.
 - **Device offset.** A constant offset in dB, drawn per test device and added to its RSS, with a
@@ -59,8 +59,10 @@ The second mixed environment gives the same picture (0 dB: 30.5, 24.5, 24.2, 21.
 
 ## (b) Generalization to unseen devices
 
-The GRU was trained on phones only (flagship and mid-tier) and tested on all four classes, so
-IoT devices and vehicles are classes it never saw. No offset, first mixed environment:
+The GRU was trained on phones only and tested on all four classes, so IoT devices and vehicles
+are classes it never saw. At h = 20 the training classes are flagship and mid-tier phones; the
+h = 5 run trained on mid-tier phones only, so there flagship phones were unseen as well. No
+offset, first mixed environment:
 
 | History | Class | Single report | Levels | Differences | Both |
 |---|---|---|---|---|---|
@@ -73,8 +75,8 @@ IoT devices and vehicles are classes it never saw. No offset, first mixed enviro
 
 - Differences transfer to unseen device classes; levels do not. At h = 20, an unseen IoT device
   is located as well with differences (20.2 m) as a phone the model was trained on (19 to 22 m).
-- Longer history helps the differences most: for IoT, 27.0 m at h = 5, 22.7 m at h = 10 and
-  20.2 m at h = 20.
+- Longer history helps the differences most: for IoT, 22.7 m at h = 10 and 20.2 m at h = 20
+  with the same training classes (27.0 m at h = 5, trained on mid-tier phones only).
 - On the trained classes, the three representations are within about 3 m of each other.
 - The second mixed environment agrees (h = 20, IoT: 21.1 m with differences against 28.7 m with
   levels; vehicle: 20.3 m against 30.1 m).
@@ -100,11 +102,16 @@ levels: at 55 training users they are worse than levels on the trained classes.
 - **Smaller advantage under uniform NLOS at zero offset.** There, at h = 20, unseen IoT devices
   are at 23.8 m with differences, 26.1 m with levels and 22.5 m with both. The robustness to
   offsets is unchanged (levels rise to 35.2 m at 20 dB, differences stay at 23.8 m).
-- **Offsets are constant per device.** A slowly drifting offset (0.1 dB per report) and 2 dB
-  quantization were also tested and do not change the picture; fast-varying gain was not tested.
+- **Offsets are constant per device.** A slowly drifting offset (0.1 dB per report) does not
+  change the picture. Reporting RSS in 2 dB steps costs the differences about 3.6 m (27.0 against
+  23.4 m at a 6 dB offset), so that both together are then slightly better (24.8 m). Fast-varying gain
+  was not tested.
 - **With an angle of arrival.** A model trained only on multi-antenna devices fails on
   single-antenna devices, whose angle is missing (51 to 69 m). Removing the angle for 30 % of
   the training users fixes this (30 to 38 m) at a cost of about 1.5 m for multi-antenna users.
+  The two runs also differ in training classes (mid-tier only, against mid-tier and flagship),
+  so the comparison is not fully paired. A model without the angle is still better on IoT
+  devices (27.0 m against 31.0 m with differences at h = 5).
 
 ## Recommendation
 
