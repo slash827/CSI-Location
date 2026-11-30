@@ -89,15 +89,15 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
     $k$-NN & \SI{23.4}{\meter} & \SI{3.77 +- 0.47}{\meter} & \SI{46.2}{\meter} & \SI{-0.11 +- 3.28}{\meter} & \SI{1}{\second} & $577$ \\
     Random Forest$^\ast$ & \SI{18.8}{\meter} & \SI{2.75 +- 0.08}{\meter} & \SI{36.8}{\meter} & \SI{0.42 +- 0.39}{\meter} & \SI{34}{\second} & $102$ \\
     XGBoost$^\ast$ & \SI{18.7}{\meter} & \SI{3.15 +- 0.12}{\meter} & \SI{36.3}{\meter} & \SI{-0.18 +- 0.34}{\meter} & \SI{4}{\second} & $1.7$ \\
-    GRU & \SI{19.3}{\meter} & \SI{3.54 +- 0.94}{\meter} & \SI{36.7}{\meter} & \SI{-0.26 +- 1.08}{\meter} & \SI{166}{\second} & $31$ \\
-    1D-CNN & \SI{19.5}{\meter} & \SI{3.73 +- 1.20}{\meter} & \SI{36.0}{\meter} & \SI{-1.16 +- 2.59}{\meter} & \SI{197}{\second} & $14$ \\
-    Mask-aware 1D-CNN & \SI{19.3}{\meter} & \SI{3.47 +- 1.06}{\meter} & \SI{34.8}{\meter} & \SI{0.25 +- 1.16}{\meter} & \SI{182}{\second} & $18$ \\
-    1D-CNN + attention & \SI{19.5}{\meter} & \SI{4.06 +- 1.05}{\meter} & \SI{35.9}{\meter} & \SI{-1.39 +- 4.65}{\meter} & \SI{212}{\second} & $23$ \\
+    GRU & \SI{19.6}{\meter} & \SI{3.62 +- 0.94}{\meter} & \SI{37.0}{\meter} & \SI{-0.97 +- 1.62}{\meter} & \SI{166}{\second} & $31$ \\
+    1D-CNN & \SI{19.7}{\meter} & \SI{3.83 +- 1.18}{\meter} & \SI{36.6}{\meter} & \SI{-3.20 +- 4.65}{\meter} & \SI{197}{\second} & $14$ \\
+    Mask-aware 1D-CNN & \SI{19.4}{\meter} & \SI{3.49 +- 1.21}{\meter} & \SI{35.3}{\meter} & \SI{-0.90 +- 2.11}{\meter} & \SI{182}{\second} & $18$ \\
+    1D-CNN + attention & \SI{19.6}{\meter} & \SI{3.77 +- 0.96}{\meter} & \SI{36.0}{\meter} & \SI{-2.53 +- 5.48}{\meter} & \SI{212}{\second} & $23$ \\
     \bottomrule
     \multicolumn{7}{@{}l}{\footnotesize $^\ast$~$20$ user splits; all other models five.}
   \end{tabular}
 \end{minipage}\par\medskip
-% src: errors and gains recomputed by figure_scripts/fig_history_gain_ci.m from data/seed_repeats_uniform_nlos.json (five splits) and data/followup20_uniform_nlos.json (20 splits; RF h=0 18.76 / 36.80, XGB 18.74 / 36.33); cost: master_benchmark_rerun_summary.json scorecard (train_time_sec, latency_ms_per_1k; k-NN cost row is the h=5 model)
+% src: errors and gains from figure_scripts/history_gain_data.py; neural rows from the 2026-11-30 reruns with stopping on held-out training users (results_of_record/valstop_2026_11/), k-NN from ablations_2026_09 seed_repeats (five splits), trees from followup_2026_10 (20 splits; RF h=0 18.76 / 36.80, XGB 18.74 / 36.33); cost: master_benchmark_rerun_summary.json scorecard (train_time_sec, latency_ms_per_1k; k-NN cost row is the h=5 model)
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering

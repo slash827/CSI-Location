@@ -20,7 +20,7 @@ Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell 
     Mask-aware 1D-CNN & As the 1D-CNN, with an additional AoA-validity input channel; $66{,}596$ parameters \\
     1D-CNN + attention & As the 1D-CNN, followed by a four-head temporal self-attention block with learned positional embeddings; $199{,}748$ parameters \\
     GRU & Two recurrent layers of $128$ units, dropout $0.30$, a $256$-unit shared trunk and the same three heads; $254{,}468$ parameters \\
-    Neural training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-2}$, batch size $512$, Huber loss with weights $1.0$, $0.2$ and $0.05$ on position, speed and uncertainty, at most $60$ epochs, early stopping after $8$ epochs without improvement on the test users \\
+    Neural training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-2}$, batch size $512$, Huber loss with weights $1.0$, $0.2$ and $0.05$ on position, speed and uncertainty, at most $60$ epochs, early stopping after $8$ epochs without improvement on \SI{10}{\percent} of the training users, held out by user \\
     \midrule
     \multicolumn{2}{@{}l}{\emph{Shared-environment and device studies (Sections~\ref{subsec:shared-env} and~\ref{sec:results-devices})}} \\
     XGBoost & As above \\

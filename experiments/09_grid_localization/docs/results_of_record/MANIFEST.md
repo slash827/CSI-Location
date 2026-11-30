@@ -298,3 +298,14 @@ Separate against shared environment, all classes in training, h = 5, no offset; 
 With separate realizations and uniform NLOS, history gives no gain for either model. With one shared environment, it gives 5–10 m for multi-antenna users. For single-antenna users, only the GRU with both representations has an interval clear of zero. `shared_uniform_class_gru_h20` (trained on phones, h = 20, no offset) gives on unseen classes: IoT levels 26.1, differences 23.8, both 22.5 m; vehicle 25.2, 21.0, 22.7 m. At a 20 dB offset, levels rise to 35.2 (IoT) and 39.2 m (vehicle), while differences stay unchanged.
 
 Known issue: in the `_class_aoa` arms the IoT group (single antenna, AoA masked to zero) has errors above the constant guess, because no training user has masked AoA (fixed by the `_aoa_drop` arms).
+
+## valstop_2026_11 — macro-cell neural models with validation stopping (2026-11-30)
+
+Source: `results/notebook_experiments/multi_user_poc/seed_repeats_all_models_2026-11-30_*_valstop_*` (local, gitignored). Script `experiments_ablation/seed_repeats_all_models.py --val-frac 0.1`: 10 % of the training users are held out by user (`RandomState(seed + 2000)`), early stopping uses their error, and the test users are only predicted once at the end. Before this rerun, `model_zoo.train_deep` stopped on the test-user error. Seeds 42, 1, 7, 13, 99; h = 0 and h = 5.
+
+- `gru_uniform_nlos_summary.json`, `cnn_uniform_nlos_summary.json`: `sim_data_300users_2026-07-25_11-46-11` (uniform NLOS). The CNN file holds `cnn`, `mask_aware_cnn` and `cnn_attn`.
+- `gru_mixed_summary.json`, `cnn_mixed_summary.json`: `sim_data_300users_mixed_2026-09-18_20-25-01` (mixed propagation).
+
+These replace the neural rows of `ablations_2026_09/seed_repeats_all_models_summary.json` and `mixed_propagation_2026_09/seed_repeats_all_models_summary.json` in the report (Table `tab:history-gain`, the two gain figures). Effect: the h = 5 overall error rose by 0.26 to 0.53 m; the multi-antenna gain changed by at most 0.29 m (uniform: GRU 3.54 to 3.62, 1D-CNN 3.73 to 3.83, mask-aware 3.47 to 3.49, attention 4.06 to 3.77 m; mixed: GRU 3.53 to 3.76, 1D-CNN 3.65 to 3.65, mask-aware 3.50 to 3.49, attention 3.89 to 4.11 m). All single-antenna intervals still span zero.
+
+Reproducing the report values: `paper/Transition_History/figure_scripts/history_gain_data.py --neural-uniform <ablations_2026_09 summary> valstop_2026_11/gru_uniform_nlos_summary.json valstop_2026_11/cnn_uniform_nlos_summary.json --neural-mixed <mixed_propagation_2026_09 summary> valstop_2026_11/gru_mixed_summary.json valstop_2026_11/cnn_mixed_summary.json`, then `fig_history_gain_ci.py data/history_gain_<set>.csv ../figures/<figure>.pdf --xlim -9 6`.
