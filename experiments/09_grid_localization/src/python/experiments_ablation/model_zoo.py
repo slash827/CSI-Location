@@ -254,15 +254,18 @@ def flatten(ds):
 
 # ── training ──────────────────────────────────────────────────────────────────
 def train_deep(net, tr_ds, te_ds, targ_std, targ_mean, device,
-               name='model', epochs=EPOCHS, verbose=False):
+               name='model', epochs=EPOCHS, verbose=False, val_ds=None):
     """Train one deep family and return de-normalised test predictions (metres).
 
-    Early stopping is on test MAE, matching the master benchmark's protocol. That
-    is optimistic in absolute terms, but it is applied identically to every family
-    and every depth, so the comparisons this supports remain valid.
+    Early stopping is on the MAE of val_ds when given (users held out of the
+    training set), otherwise on test MAE, matching the master benchmark's protocol.
+    The test-MAE variant is optimistic in absolute terms; it is kept only so that
+    older results can be reproduced.
     """
     tl = DataLoader(tr_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=0)
-    vl = DataLoader(te_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=0)
+    vl = DataLoader(val_ds if val_ds is not None else te_ds,
+                    batch_size=BATCH_SIZE, shuffle=False, num_workers=0)
+    test_loader = DataLoader(te_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=0)
     net = net.to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
     es = EarlyStopping(patience=ES_PATIENCE, min_delta=ES_MIN_DELTA, verbose=False)
@@ -294,7 +297,7 @@ def train_deep(net, tr_ds, te_ds, targ_std, targ_mean, device,
     net.eval()
     preds = []
     with torch.no_grad():
-        for b in vl:
+        for b in test_loader:
             p, _, _ = net(b['seq'].to(device), b['static'].to(device))
             preds.append(p.cpu().numpy())
     return np.concatenate(preds) * targ_std + targ_mean

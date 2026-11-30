@@ -46,6 +46,29 @@ Archive/
 
 # Personal material (meeting transcripts, study guide, slides) and LaTeX build outputs
 experiments/09_grid_localization/docs/Personal/
+
+# Meeting recordings and transcripts, anywhere in the repository
+*.m4a
+*.mp3
+*.wav
+*.ogg
+*.aac
+*.flac
+*.webm
+*.srt
+*.vtt
+**/meeting_*
+**/*meeting*.txt
+**/*meeting*.docx
+
+# Overleaf snapshots, Overleaf logs and compiled report PDFs kept for local reference
+experiments/09_grid_localization/docs/article_*/
+experiments/09_grid_localization/data/logs_from_overleaf*.txt
+experiments/09_grid_localization/docs/Transition_History.pdf
+experiments/09_grid_localization/docs/Channel_History_for_Single-BS_5G_Localization.pdf
+
+# MATLAB batch logs from figure scripts
+experiments/09_grid_localization/docs/paper/Transition_History/figure_scripts/matlab_*.log
 experiments/09_grid_localization/docs/paper/**/*.aux
 experiments/09_grid_localization/docs/paper/**/*.out
 experiments/09_grid_localization/docs/paper/Transition_History/main.pdf

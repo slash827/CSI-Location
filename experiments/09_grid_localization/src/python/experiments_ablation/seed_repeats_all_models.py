@@ -44,8 +44,21 @@ from utils import csi_dataset
 from utils.csi_dataset import load_and_prepare_data
 
 
-def run_one(name, df_tr, df_te, h, seed, device, epochs):
-    """Train one family at one depth on one split; return the metric block."""
+def split_validation_users(df_tr, val_frac, seed):
+    """Hold out val_frac of the training users (by user) for early stopping."""
+    users = np.array(sorted(df_tr['user_id'].unique()))
+    n_val = max(1, int(round(val_frac * len(users))))
+    val_u = np.random.RandomState(seed + 2000).choice(users, n_val, replace=False)
+    is_val = df_tr['user_id'].isin(val_u)
+    return df_tr[~is_val], df_tr[is_val]
+
+
+def run_one(name, df_tr, df_te, h, seed, device, epochs, val_frac=0.0):
+    """Train one family at one depth on one split; return the metric block.
+
+    With val_frac > 0, deep models are trained on the remaining training users and
+    stop early on the held-out ones; the classical models still use every training user.
+    """
     masked = name == 'mask_aware_cnn'
     if masked:
         df_tr, df_te = Z.apply_aoa_mask(df_tr), Z.apply_aoa_mask(df_te)
@@ -54,13 +67,19 @@ def run_one(name, df_tr, df_te, h, seed, device, epochs):
         cols = csi_dataset.SIGNAL_COLS
 
     with Z.signal_cols(cols):
-        tr, te = Z.make_datasets(df_tr, df_te, h)
+        if name in Z.DEEP and val_frac > 0:
+            df_fit, df_val = split_validation_users(df_tr, val_frac, seed)
+            tr, te = Z.make_datasets(df_fit, df_te, h)
+            _, va = Z.make_datasets(df_fit, df_val, h)
+        else:
+            tr, te = Z.make_datasets(df_tr, df_te, h)
+            va = None
         ts, tm = tr.targ_std, tr.targ_mean
         if name in Z.DEEP:
             torch.manual_seed(seed)
             np.random.seed(seed)
             net = Z.build_net(name, h, in_channels=len(cols))
-            pred = Z.train_deep(net, tr, te, ts, tm, device, name=name, epochs=epochs)
+            pred = Z.train_deep(net, tr, te, ts, tm, device, name=name, epochs=epochs, val_ds=va)
             _, Y, _, _, ant = Z.flatten(te)
         else:
             X_tr, Y_tr, _, _, _ = Z.flatten(tr)
@@ -86,16 +105,25 @@ def main():
                     choices=list(Z.ALL_MODELS))
     ap.add_argument('--epochs', type=int, default=Z.EPOCHS)
     ap.add_argument('--single-ant-ratio', type=float, default=Z.SINGLE_ANT_RATIO)
+    ap.add_argument('--data-dir', default=None,
+                    help='simulation folder relative to the repository root '
+                         '(default: the latest sim_data_300users_* folder)')
+    ap.add_argument('--val-frac', type=float, default=0.0,
+                    help='share of training users held out for early stopping of the deep '
+                         'models (0 = stop on test MAE, the original protocol)')
+    ap.add_argument('--tag', default='', help='suffix for the output folder name')
     args = ap.parse_args()
 
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
-               / f'seed_repeats_all_models_{run_ts}')
+               / f'seed_repeats_all_models_{run_ts}{"_" + args.tag if args.tag else ""}')
     out_dir.mkdir(parents=True, exist_ok=True)
 
     device = Z.get_device()
     data_base = PROJECT_ROOT / 'results' / 'grid_localization' / 'grid_25x25'
-    data_dir = sorted(data_base.glob('sim_data_300users_*'))[-1]
+    data_dir = (PROJECT_ROOT / args.data_dir) if args.data_dir else sorted(data_base.glob('sim_data_300users_*'))[-1]
+    if not data_dir.exists():
+        raise FileNotFoundError(f'Simulation data not found: {data_dir}')
     bs_pos = np.array(_read_bs_position_3d(data_dir))
 
     log(f'device={device} | seeds={args.seeds} | depths={args.depths}')
@@ -115,7 +143,7 @@ def main():
         for h in args.depths:
             for name in args.models:
                 t0 = time.time()
-                m = run_one(name, df_tr, df_te, h, seed, device, args.epochs)
+                m = run_one(name, df_tr, df_te, h, seed, device, args.epochs, args.val_frac)
                 m['seed'] = seed
                 m['n_test_users'] = int(len(test_uids))
                 raw.setdefault((name, h), []).append(m)
@@ -127,8 +155,9 @@ def main():
     results = {'meta': {'dataset': str(data_dir), 'seeds': args.seeds,
                         'depths': args.depths, 'models': args.models,
                         'epochs': args.epochs, 'device': str(device),
+                        'val_frac': args.val_frac,
                         'protocol': 'Campaign B, disjoint-user split, '
-                                    'early stopping on test MAE'},
+                                    + ('early stopping on held-out training users' if args.val_frac > 0 else 'early stopping on test MAE')},
                'per_config': {}}
 
     log('')
