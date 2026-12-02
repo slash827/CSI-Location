@@ -112,8 +112,40 @@ def shuffle_lags(X, names, h, rng):
     return X
 
 
+# Input-leakage checks (2026-12-02): each pair is an h = 0 input and its full-history
+# counterpart with the same channels removed, so the gain is measured within the pair.
+# Static order is csi_dataset.STATIC_COLS = [n_antennas, antenna_gain_db, ue_height].
+#   noh      : no carrying height (elevation + exact height gives the range)
+#   nostatic : no static device features at all
+#   nodt     : no delta_t channel (it is the step length over the true speed)
+#   strict   : no delta_t and no first differences, so h = 0 is a single report
+#   clean    : strict and no carrying height
+LEAK_CONDITIONS = {
+    'snap_noh': ([], [], [2]),                      'full_noh': (SIGNAL_COLS, [], [2]),
+    'snap_nostatic': ([], [], [0, 1, 2]),          'full_nostatic': (SIGNAL_COLS, [], [0, 1, 2]),
+    'snap_nodt': ([], ['delta_t'], []),            'full_nodt': (SIGNAL_COLS, ['delta_t'], []),
+    'snap_strict': ([], D.DIFF_COLS, []),          'full_strict': (SIGNAL_COLS, D.DIFF_COLS, []),
+    'snap_clean': ([], D.DIFF_COLS, [2]),          'full_clean': (SIGNAL_COLS, D.DIFF_COLS, [2]),
+}
+
+
+def leak_index(cond, h):
+    """Flattened-window indices for a LEAK_CONDITIONS entry."""
+    lagged, dropped, drop_static = LEAK_CONDITIONS[cond]
+    L = h + 1
+    idx = []
+    for c, name in enumerate(SIGNAL_COLS):
+        if name in dropped:
+            continue
+        idx.extend(c * L + t for t in (range(L) if name in lagged else [L - 1]))
+    idx.extend(len(SIGNAL_COLS) * L + k for k in range(N_STATIC) if k not in drop_static)
+    return np.asarray(idx, dtype=np.int64)
+
+
 def build_condition(cond, X, h, seed, tag, los=None):
     """Feature matrix for one condition. `tag` keeps train/test shuffles independent."""
+    if cond in LEAK_CONDITIONS:
+        return X[:, leak_index(cond, h)]
     if cond in D.CONDITIONS:
         return X[:, feature_index(cond, h)]
     snap = X[:, feature_index('snap', h)]
@@ -371,6 +403,8 @@ def main():
 
     h = args.history
     conditions = list(D.CONDITIONS) + ['az_hist', 'el_hist', 'angle_mean', 'angle_stats', 'angle_shuffled']
+    if args.conditions:  # the leakage checks run only when asked for by name
+        conditions += [c for c in LEAK_CONDITIONS if c in args.conditions]
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
     aoa_tag = ('' if (args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr) == (4.0, 5.0, None)
                else f'aoa{args.aoa_noise_std:g}n{args.aoa_quant_step:g}q_')

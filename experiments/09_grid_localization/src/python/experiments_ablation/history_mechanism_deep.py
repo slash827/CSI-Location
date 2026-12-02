@@ -21,8 +21,9 @@ earlier steps. All conditions share the same windows and the same users.
     angle_mean   none; the angle channels are constant at their window mean
     full         all
 
-Protocol is train_deep from model_zoo, unchanged: the checkpoint is selected
-on test MAE, identically for every condition.
+Protocol is train_deep from model_zoo. With --val-frac 0 (the original runs) the
+checkpoint is selected on test MAE, identically for every condition; with
+--val-frac > 0 it is selected on that share of the training users, held out by user.
 
 Usage (from the repository root):
     E=experiments/09_grid_localization/src/python/experiments_ablation
@@ -101,6 +102,8 @@ def main():
     ap.add_argument('--aoa-noise-corr', type=float, default=None,
                     help='lag-1 correlation of the AoA error along a walk (AR(1)); '
                          'omit for the original independent error')
+    ap.add_argument('--val-frac', type=float, default=0.0,
+                    help='share of training users held out (by user) for early stopping; 0 = test users')
     args = ap.parse_args()
 
     keep_awake()
@@ -131,7 +134,8 @@ def main():
     if args.aoa_noise_corr is not None:
         aoa_tag += f'rho{args.aoa_noise_corr:g}_'
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
-               / f'history_mechanism_deep_{aoa_tag}{data_dir.name}_{"-".join(args.models)}_{run_ts}')
+               / f'history_mechanism_deep_{aoa_tag}{"valstop_" if args.val_frac > 0 else ""}'
+                 f'{data_dir.name}_{"-".join(args.models)}_{run_ts}')
     # exist_ok=False: two runs started in the same second must not share a folder
     out_dir.mkdir(parents=True, exist_ok=False)
     bs_pos = np.array(_read_bs_position_3d(data_dir))
@@ -150,14 +154,22 @@ def main():
                                     args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr)
         df, _, _ = make_unseen_user_split(df, Z.TRAIN_RATIO, seed)
         df_tr, df_te = df[df.split == 'train'], df[df.split == 'test']
+        df_val = None
+        if args.val_frac > 0:
+            from seed_repeats_all_models import split_validation_users
+            df_tr, df_val = split_validation_users(df_tr, args.val_frac, seed)
         # the mask-aware CNN reads one extra channel, so it gets its own datasets
-        data = {}
+        data, vdata = {}, {}
         for masked in sorted({n == 'mask_aware_cnn' for n in args.models}):
             if masked:
                 with Z.signal_cols(SIGNAL_COLS + ['has_valid_aoa']):
                     data[masked] = Z.make_datasets(Z.apply_aoa_mask(df_tr), Z.apply_aoa_mask(df_te), h)
+                    if df_val is not None:
+                        vdata[masked] = Z.make_datasets(Z.apply_aoa_mask(df_tr), Z.apply_aoa_mask(df_val), h)[1]
             else:
                 data[masked] = Z.make_datasets(df_tr, df_te, h)
+                if df_val is not None:
+                    vdata[masked] = Z.make_datasets(df_tr, df_val, h)[1]
         tr, te = next(iter(data.values()))
         ts, tm = tr.targ_std, tr.targ_mean
         _, Y, uid, _, ant = Z.flatten(te)
@@ -172,7 +184,10 @@ def main():
                 torch.manual_seed(seed)
                 np.random.seed(seed)
                 net = Z.build_net(name, h)
-                pred = Z.train_deep(net, tr_c, te_c, ts, tm, device, name=name, epochs=epochs)
+                va_c = (conditioned(vdata[name == 'mask_aware_cnn'], cond)
+                        if vdata else None)
+                pred = Z.train_deep(net, tr_c, te_c, ts, tm, device, name=name, epochs=epochs,
+                                    val_ds=va_c)
                 groups, _ = D.per_group_metrics(pred, true, ant, uid)
                 raw[name][cond].append({'seed': seed, 'elapsed_sec': round(time.time() - t0, 1),
                                         'groups': groups})
@@ -202,7 +217,7 @@ def main():
                 log(f'  {name:<10}{cond:<12}{f("multi")} | {f("single")}')
 
     results = {
-        'meta': {'dataset': data_dir.name, 'h': h, 'seeds': args.seeds, 'models': args.models,
+        'meta': {'dataset': data_dir.name, 'val_frac': args.val_frac, 'h': h, 'seeds': args.seeds, 'models': args.models,
                  'conditions': {c: KEEP[c] for c in args.conditions}, 'baseline': BASELINE,
                  'epochs': epochs, 'device': str(device),
                  'aoa_noise_std_deg': args.aoa_noise_std, 'aoa_quant_step_deg': args.aoa_quant_step,
