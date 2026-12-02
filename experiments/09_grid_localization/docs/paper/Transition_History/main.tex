@@ -44,6 +44,7 @@
 % Code listings
 % ---------------------------------------------------------------------------
 \usepackage[dvipsnames]{xcolor}
+\usepackage{soul}% \hl for the yellow \pending marker
 \usepackage{listings}
 \lstdefinestyle{codestyle}{
     basicstyle=\ttfamily\small,
@@ -116,8 +117,10 @@
 % ---------------------------------------------------------------------------
 \newcommand\asl[1]{{\bf\color{red}$<$ASL: #1$>$}}
 \newcommand\uncertain[1]{{\color{orange}#1}}
-% Every \asl{} and \pending{} is listed in REVIEW_ITEMS.md; remove each once resolved.
-\newcommand\pending[1]{{\color{magenta}#1}}
+% \pending{} marks text that is not final (yellow highlight); remove each once resolved.
+% Use plain text inside; soul's \hl cannot take \cite, \ref or \SI. For such text use \pendingbox.
+\newcommand\pending[1]{{\sethlcolor{yellow}\hl{#1}}}
+\newcommand\pendingbox[1]{\colorbox{yellow}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}}
 
 % ---------------------------------------------------------------------------
 % Title page metadata
