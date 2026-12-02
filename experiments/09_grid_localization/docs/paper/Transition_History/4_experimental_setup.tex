@@ -38,7 +38,7 @@ We draw the evidence from three simulated deployments at two scales, summarized 
     Range to serving BS & $0$--\SI{20}{\meter}~(center BS); $21$--\SI{61}{\meter}~(corner BS) & $21$--\SI{157}{\meter} & $21$--\SI{157}{\meter}, mean \SI{93}{\meter} \\
     Serving BS~(m) & $[19,19,10]$~(center) or $[48,48,10]$~(corner) & $[116,116,10]$ & $[116,116,10]$ \\
     Carrier & \SI{3.0}{\giga\hertz} & \SI{3.0}{\giga\hertz} & \SI{3.0}{\giga\hertz} \\
-    Population & 5 device profiles, $450{,}005$ samples & 5 device profiles, one user each, $1{,}250{,}000$ samples, \SI{30}{\percent} of training samples used & 300 users simulated, 232 retained, 47 tested per split \\
+    Population & 5 device profiles, $450{,}005$ samples & 5 device profiles, one user each, $1{,}250{,}000$ samples, \SI{30}{\percent} of training samples used & 300 users simulated, 232 retained to set the $85/15$ device mix, 47 tested per split \\
     Split & Chronological $80/20$ within each user & Chronological, or shuffled 5-step blocks & $80/20$ over disjoint users \\
     Mobility & Random walk, \SI{1.5}{\meter\per\second} & Random walk & Four patterns, $0.1$--\SI{15}{\meter\per\second} \\
     AoA impairment & SINR-dependent noise, \ang{5} quantization & \ang{4} Gaussian noise, \ang{5} quantization & \ang{4} Gaussian noise, \ang{5} quantization \\
