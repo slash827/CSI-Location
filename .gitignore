@@ -85,3 +85,7 @@ experiments/09_grid_localization/Simulation-Nov-2026/*.zip
 # Overleaf compile logs saved for checking
 overleaf_logs*.txt
 **/overleaf_logs*.txt
+
+# External AI reviews of the report (private)
+experiments/09_grid_localization/data/independent_ai_reviewer*.txt
+experiments/09_grid_localization/data/independent_reviewes/
