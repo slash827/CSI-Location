@@ -7,11 +7,11 @@ In this section, we show that history lowers the error of the best model in ever
 \label{subsec:error-levels}
 
 % src: paper/tables/T2_cross_study.md (grid and 25x25 rows; grid: trees single run, CNN/GRU three seeds; 25x25: GRU h=15 three seeds, others single run; 25x25 errors are 3D); macro rows: followup_2026_10/uniform_nlos/history_mechanism_followup_summary.json summary.{xgboost,random_forest}.{snap,full}.{multi,single}.mae_by_stratum.all (20 seeds: XGB 18.74/15.59 multi, 36.33/36.51 single; RF 18.76/16.01 multi, 36.80/36.38 single); naive_baseline/uniform_nlos (20 seeds: multi 35.27, single 38.50)
-The three studies operate at very different error scales, and the history gain is therefore measured in each against its own reference. Table~\ref{tab:cross-study} lists, for every setting, the error of the best model without history, the error of the best model with history, and the error of always predicting the mean training position. History lowers the error of the best model in every row but one: single-antenna devices in the macro cell, which are also the only row in which the snapshot model is barely better than the constant guess. Section~\ref{sec:results-no-gain} examines that row.
+The three studies operate at very different error scales, and the history gain is therefore measured in each against its own reference. Table~\ref{tab:cross-study} lists, for every setting, the error of the best model without history, the error of the best model with history, and the error of always predicting the mean training position. The best model is the one with the lowest test error among those evaluated in that setting, chosen separately without and with history; both choices are made over the same models on the same test data, so the comparison is like for like, although both errors are slightly optimistic and the gain of an individual model can be smaller, and in one setting negative~(Section~\ref{subsec:gain-regression}). History lowers the error of the best model in every row but one: single-antenna devices in the macro cell, which are also the only row in which the snapshot model is barely better than the constant guess. Section~\ref{sec:results-no-gain} examines that row.
 
 \begin{table}[h]
   \centering
-  \caption{Mean position error~(m) of the best model without and with history, against a constant guess of the mean training position.}
+  \caption{Mean position error~(m) of the best model~(lowest test error) without and with history, against a constant guess of the mean training position.}
   \label{tab:cross-study}
   \small
   \begin{tabular}{@{}lllccc@{}}
