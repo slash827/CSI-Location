@@ -35,12 +35,12 @@ Let $\mathbf{p}_{UE}$ and $\mathbf{p}_{BS}$ denote the UE and serving-BS positio
   \mathrm{RSS} \approx P_{tx} - 10\gamma\log_{10} r + \chi,
   \label{eq:path-loss}
 \end{equation}
-where $P_{tx}$ is the transmit power, $\gamma$ the path-loss exponent and $\chi$ zero-mean shadow fading of standard deviation~$\sigma$. A single RSS value therefore identifies $r$ up to $\chi$ but leaves the bearing unconstrained, which is the distance-ring ambiguity of Section~\ref{subsec:ambiguity-hypothesis}.
+where $P_{tx}$ is the transmit power, $\gamma$ the path-loss exponent, and $\chi$ zero-mean shadow fading of standard deviation~$\sigma$. A single RSS value therefore identifies $r$ up to $\chi$ but leaves the bearing unconstrained, which is the distance-ring ambiguity of Section~\ref{subsec:ambiguity-hypothesis}.
 
 A window can add to a single report in two distinct ways, which make different predictions and are tested separately in this work.
 
 % src: FINAL_REPORT.md §3.3; csi_dataset.py build_derived_features (first differences of RSS, azimuth and ray coordinates divided by delta_t)
-\noindent\textbf{Rates of change.} Consecutive reports of one UE, a time $\Delta t$ apart, give finite differences such as $[\mathrm{RSS}(t)-\mathrm{RSS}(t-1)]/\Delta t$, which approximate the time derivatives of the measurements; a window of depth $h$ gives $h$ such differences and therefore also their evolution. The raw window contains the consecutive values from which these differences follow, and the macro-cell features also supply the first differences of RSS, azimuth and the two ray coordinates explicitly~(Section~\ref{subsec:features}). Two of the derivatives carry geometric meaning. The rate of change of RSS,
+\noindent\textbf{Rates of change.} Consecutive reports of one UE, a time $\Delta t$ apart, give finite differences such as $[\mathrm{RSS}(t)-\mathrm{RSS}(t-1)]/\Delta t$, which approximate the time derivatives of the measurements; a window of depth $h$ gives $h$ such differences and therefore also their evolution. The raw window contains the consecutive values from which these differences follow, and a feature set may also supply some of these first differences explicitly~(Section~\ref{subsec:features}). Two of the derivatives carry geometric meaning. The rate of change of RSS,
 \begin{equation}
   \frac{d\,\mathrm{RSS}}{dt} \approx -\frac{10\gamma}{\ln 10} \cdot \frac{\dot r}{r},
   \label{eq:drss-dt}
@@ -69,4 +69,4 @@ The two mechanisms are therefore distinguished by whether the order of the repor
 \label{subsec:task-formulations}
 
 % src: FINAL_REPORT.md §3.4; technical_documentation.md §7.4 (625-class memory limit)
-We evaluate two task formulations. \emph{Classification} predicts one of $G$ discrete grid cells and is appropriate when the grid spacing greatly exceeds the position jitter. \emph{Regression} predicts a continuous position relative to the serving BS and is scored by the 2D Euclidean error. In the two larger deployments, UEs still move between the points of a $25\times25$ grid, but a classifier over its $625$ points is memory-prohibitive, so position is estimated by regression instead.
+We evaluate two task formulations. \emph{Classification} predicts one of $G$ discrete grid cells and is appropriate when the grid spacing greatly exceeds the position jitter. \emph{Regression} predicts a continuous position relative to the serving BS and is scored by the 2D Euclidean error. On larger grids, where a classifier over every grid point is memory-prohibitive, position is estimated by regression instead, although UEs still move between grid points.

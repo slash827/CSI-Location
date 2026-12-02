@@ -9,7 +9,7 @@ Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
   \includegraphics[width=0.82\textwidth]{fig_controlled_grid_sets}
-  \captionof{figure}{Controlled grid: exact-cell accuracy at $h=0$ and $h=3$, from RSS and SINR and with AoA added, per classifier, BS placement and propagation setting. Single run per bar.}
+  \captionof{figure}{Controlled grid: exact-cell accuracy at $h=0$ and $h=3$, from RSS and SINR and with AoA added, per classifier, BS placement, and propagation setting. Single run per bar.}
   \label{fig:cg-sets}
 \end{minipage}\par\medskip
 % src: figure_scripts/python/make_figures_followup.py controlled_grid_sets(); comparison_sets.csv
@@ -79,6 +79,7 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
   \centering
   \captionof{table}{Macro cell, uniform NLOS: error at $h=0$ and seed-paired gain from $h=0$ to $h=5$ per model and device group, with \SI{95}{\percent} Student-$t$ intervals, and cost of one run.}
   \label{tab:history-gain}
+  \setlength{\tabcolsep}{3pt}
   \small
   \begin{tabular}{@{}lrrrrrr@{}}
     \toprule
@@ -124,7 +125,7 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
 \label{app:propagation}
 
 % src: mixed_propagation_2026_09/pathloss_fit_summary.json zones.LOS (gamma 2.578, sigma 7.67 dB, R^2 0.261), zones.NLOS (gamma 3.595, sigma 11.89 dB, R^2 0.069); followup_2026_10/mixed_propagation/region_gain_did_vs_uniform.json (20 seeds: gap 1.81 +- 0.27 uniform, 1.54 +- 0.24 mixed; difference -0.27 +- 0.25; RF -0.01 +- 0.18)
-In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations, \SI{-0.27 +- 0.25}{\meter} for XGBoost, is not distinguishable from zero. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs, and Figure~\ref{fig:blocked} the gain through a blocked line of sight by the width of the blockage.
+In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations, \SI{-0.27 +- 0.25}{\meter} for XGBoost, is not distinguishable from zero. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
@@ -133,14 +134,6 @@ In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and 
   \label{fig:los-nlos}
 \end{minipage}\par\medskip
 % src: figure_scripts/python/make_figures_followup.py region_control()
-
-\par\medskip\noindent\begin{minipage}{\textwidth}
-  \centering
-  \includegraphics[width=0.7\textwidth]{fig_blocked_by_width}
-  \captionof{figure}{Blocked line of sight: reduction in multi-antenna error from $h=0$ to $h=5$ inside the blocked stretch, by strip width, with the mean outside it as a band. Seed-paired means over $20$ user splits with \SI{95}{\percent} Student-$t$ intervals.}
-  \label{fig:blocked}
-\end{minipage}\par\medskip
-% src: figure_scripts/python/make_figures_followup.py blocked_by_width() (moved from Section 5 on 2026-11-28)
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
@@ -161,3 +154,18 @@ In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and 
   \end{tabular}
 \end{minipage}\par\medskip
 % src: followup_2026_10/no_interference/{uniform_nlos,mixed_propagation}/history_mechanism_followup_summary.json (20 seeds)
+
+\subsection{Heterogeneous and Unseen Devices}
+\label{app:devices}
+
+Table~\ref{tab:device-supp} extends the results of Section~\ref{sec:results-devices} to the second mixed environment, uniform NLOS, XGBoost, and test devices with a large offset.
+
+\par\medskip\noindent\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Unseen users in the shared environments: mean position error~(m) by input form. Five user splits, \SI{95}{\percent} Student-$t$ intervals.}
+  \label{tab:device-supp}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \input{tables/device_supplement}
+\end{minipage}\par\medskip
+% src: tables/device_supplement.tex (written by A. on Overleaf, 2026-12; generator script not in the repository); every cell checked 2026-12-02 against results_of_record/device_generalization_2026_11/<folder>/device_generalization_summary.csv, cond=offset, mean and 2.776*std/sqrt(5): shared, seed2_shared(_gru), shared_uniform(_gru), shared_class_gru_h10/h20, seed2_shared_class_gru_h20, shared_uniform_class_gru_h20
