@@ -270,7 +270,7 @@ def main():
     ap.add_argument('--h', type=int, default=5)
     ap.add_argument('--seeds', type=int, nargs='+', default=[42, 43, 44, 45, 46])
     ap.add_argument('--models', nargs='+', default=['xgboost', 'random_forest'],
-                    choices=['xgboost', 'random_forest', 'knn', 'gru'])
+                    choices=['xgboost', 'xgboost_big', 'random_forest', 'knn', 'gru'])
     args = ap.parse_args()
 
     out = PROJECT_ROOT / args.out_dir
@@ -342,11 +342,18 @@ def main():
                     est = GRURegressor(seed, torch_device).fit(Str, SYtr, Suid)
                     te_feats = te_seq
                 else:
-                    est = Z.build_classical(model, seed)
-                    est.fit(np.nan_to_num(Xtr) if model != 'xgboost' else Xtr, Ytr)
+                    if model == 'xgboost_big':  # larger ensemble for the Section VIII-D check
+                        from xgboost import XGBRegressor
+                        est = XGBRegressor(n_estimators=400, max_depth=8, learning_rate=0.05,
+                                           subsample=0.8, colsample_bytree=0.8, random_state=seed,
+                                           n_jobs=-1, tree_method='hist',
+                                           multi_strategy='one_output_per_tree')
+                    else:
+                        est = Z.build_classical(model, seed)
+                    est.fit(np.nan_to_num(Xtr) if model not in ('xgboost', 'xgboost_big') else Xtr, Ytr)
                     te_feats = te_flat
                 for (kind, sigma), (Xte, Yte, ant, uid, cross) in te_feats.items():
-                    P = est.predict(np.nan_to_num(Xte) if model not in ('xgboost', 'gru') else Xte)
+                    P = est.predict(np.nan_to_num(Xte) if model not in ('xgboost', 'xgboost_big', 'gru') else Xte)
                     err = np.linalg.norm(P - Yte, axis=1)
                     groups = {'all': np.ones(len(err), bool), 'multi': ant > 1, 'single': ant == 1}
                     cls = pd.Series(uid).map(uid_class).values

@@ -53,7 +53,7 @@ def split_validation_users(df_tr, val_frac, seed):
     return df_tr[~is_val], df_tr[is_val]
 
 
-def run_one(name, df_tr, df_te, h, seed, device, epochs, val_frac=0.0):
+def run_one(name, df_tr, df_te, h, seed, device, epochs, val_frac=0.0, ta=False):
     """Train one family at one depth on one split; return the metric block.
 
     With val_frac > 0, deep models are trained on the remaining training users and
@@ -65,6 +65,8 @@ def run_one(name, df_tr, df_te, h, seed, device, epochs, val_frac=0.0):
         cols = csi_dataset.SIGNAL_COLS + ['has_valid_aoa']
     else:
         cols = csi_dataset.SIGNAL_COLS
+    if ta:  # synthetic timing advance as one more per-report channel
+        cols = list(cols) + ['ta']
 
     with Z.signal_cols(cols):
         if name in Z.DEEP and val_frac > 0:
@@ -112,6 +114,9 @@ def main():
                     help='share of training users held out for early stopping of the deep '
                          'models (0 = stop on test MAE, the original protocol)')
     ap.add_argument('--tag', default='', help='suffix for the output folder name')
+    ap.add_argument('--ta-step', type=float, default=0.0,
+                    help='add a synthetic timing-advance channel: true 2D range quantized to this '
+                         'step in metres (39.04 = NR at 30 kHz SCS); 0 = off')
     args = ap.parse_args()
 
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
@@ -135,6 +140,9 @@ def main():
         t_seed = time.time()
         df, _, _ = load_and_prepare_data(data_dir, bs_pos, seed=seed,
                                          single_ant_ratio=args.single_ant_ratio)
+        if args.ta_step > 0:
+            r = np.hypot(df['x_pos'] - bs_pos[0], df['y_pos'] - bs_pos[1])
+            df['ta'] = ((np.floor(r / args.ta_step) + 0.5) * args.ta_step).astype(np.float32)
         df, _, test_uids = make_unseen_user_split(df, Z.TRAIN_RATIO, seed)
         df_tr, df_te = df[df.split == 'train'], df[df.split == 'test']
         log('=' * 84)
@@ -143,7 +151,7 @@ def main():
         for h in args.depths:
             for name in args.models:
                 t0 = time.time()
-                m = run_one(name, df_tr, df_te, h, seed, device, args.epochs, args.val_frac)
+                m = run_one(name, df_tr, df_te, h, seed, device, args.epochs, args.val_frac, args.ta_step > 0)
                 m['seed'] = seed
                 m['n_test_users'] = int(len(test_uids))
                 raw.setdefault((name, h), []).append(m)
@@ -152,7 +160,7 @@ def main():
                     f'{time.time() - t0:.0f}s')
         log(f'  seed {seed} complete in {time.time() - t_seed:.0f}s')
 
-    results = {'meta': {'dataset': str(data_dir), 'seeds': args.seeds,
+    results = {'meta': {'dataset': str(data_dir), 'seeds': args.seeds, 'ta_step_m': args.ta_step,
                         'depths': args.depths, 'models': args.models,
                         'epochs': args.epochs, 'device': str(device),
                         'val_frac': args.val_frac,

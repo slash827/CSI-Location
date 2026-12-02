@@ -142,8 +142,23 @@ def leak_index(cond, h):
     return np.asarray(idx, dtype=np.int64)
 
 
-def build_condition(cond, X, h, seed, tag, los=None):
+# Synthetic timing advance (2026-12-02). NR TA granularity is 16*64*Tc/2^mu; at 30 kHz SCS
+# (mu = 1) that is 260 ns of round-trip time, i.e. 39.06 m of one-way range. The TA value is
+# the centre of the true 2D range's bin, for the current report only.
+TA_STEP_M = 16 * 64 / (480e3 * 4096) / 2 * 299792458.0 / 2
+TA_CONDITIONS = {'snap_ta': 'snap', 'full_ta': 'full', 'snap_ta_clean': 'snap_clean', 'full_ta_clean': 'full_clean'}
+
+
+def ta_of(range_m, step=None):
+    """Range in metres, quantized to the TA grid (bin centre)."""
+    step = step or TA_STEP_M
+    return ((np.floor(range_m / step) + 0.5) * step).astype(np.float32)
+
+
+def build_condition(cond, X, h, seed, tag, los=None, ta=None):
     """Feature matrix for one condition. `tag` keeps train/test shuffles independent."""
+    if cond in TA_CONDITIONS:
+        return np.hstack([build_condition(TA_CONDITIONS[cond], X, h, seed, tag, los), ta[:, None]])
     if cond in LEAK_CONDITIONS:
         return X[:, leak_index(cond, h)]
     if cond in D.CONDITIONS:
@@ -371,6 +386,8 @@ def main():
     ap.add_argument('--conditions', nargs='+', default=None,
                     help='subset of conditions to run (snap is always included)')
     ap.add_argument('--history', type=int, default=5)
+    ap.add_argument('--ta-step', type=float, default=None,
+                    help='TA range step in metres for the *_ta conditions (default 39.04, NR at 30 kHz SCS)')
     ap.add_argument('--single-ant-ratio', type=float, default=0.15)
     ap.add_argument('--b6', action='store_true', help='blocked line-of-sight corridor dataset')
     ap.add_argument('--aoa-noise-std', type=float, default=4.0,
@@ -404,7 +421,7 @@ def main():
     h = args.history
     conditions = list(D.CONDITIONS) + ['az_hist', 'el_hist', 'angle_mean', 'angle_stats', 'angle_shuffled']
     if args.conditions:  # the leakage checks run only when asked for by name
-        conditions += [c for c in LEAK_CONDITIONS if c in args.conditions]
+        conditions += [c for c in list(LEAK_CONDITIONS) + list(TA_CONDITIONS) if c in args.conditions]
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
     aoa_tag = ('' if (args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr) == (4.0, 5.0, None)
                else f'aoa{args.aoa_noise_std:g}n{args.aoa_quant_step:g}q_')
@@ -412,6 +429,8 @@ def main():
         aoa_tag += f'rho{args.aoa_noise_corr:g}_'
     if args.no_interference:
         aoa_tag += 'noint_'
+    if args.ta_step:
+        aoa_tag += f'ta{args.ta_step:g}_'
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
                / f'history_mechanism_followup_{aoa_tag}{data_dir.name}_{run_ts}')
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -451,6 +470,8 @@ def main():
         ts, tm = tr.targ_std, tr.targ_mean
         true = Y_te * ts + tm
         rng_m = np.linalg.norm(true, axis=1)
+        ta_tr = ta_of(np.linalg.norm(Y_tr * ts + tm, axis=1), args.ta_step)
+        ta_te = ta_of(rng_m, args.ta_step)
 
         # strata: named boolean masks over the test samples
         strata = {'all': np.ones(len(true), bool)}
@@ -499,8 +520,8 @@ def main():
         for name in args.models:
             for cond in conds:
                 t0 = time.time()
-                F_tr = build_condition(cond, X_tr, h, seed, 0, los_tr)
-                F_te = build_condition(cond, X_te, h, seed, 1, los_te)
+                F_tr = build_condition(cond, X_tr, h, seed, 0, los_tr, ta_tr)
+                F_te = build_condition(cond, X_te, h, seed, 1, los_te, ta_te)
                 model = Z.build_classical(name, seed)
                 model.fit(F_tr, Y_tr)
                 pred = model.predict(F_te) * ts + tm
