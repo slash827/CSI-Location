@@ -170,6 +170,8 @@ scripts' JSON output with whitespace removed; nothing else was changed.
 | `history_depth/h{1,3,10,20}/history_mechanism_followup_summary.json` | 10 seeds, uniform NLOS, `--history` 1, 3, 10, 20. Gain +1.2 / +2.5 / +3.5 / +3.7 m (XGBoost; h=5 is in `uniform_nlos/`). Window-mean-only input collapses at h=20 |
 | `single_share_50/{uniform_nlos,mixed_propagation}/…` | 20 seeds with `--single-ant-ratio 0.5` (14–22 single-antenna test users per seed). Uniform: XGBoost +0.30 ± 0.24 m, RF +0.18 ± 0.24 m. Mixed: +1.23 ± 0.15 m, +1.39 ± 0.14 m. **Different training mix from the report** |
 | `knn_uniform_nlos/…` | 5 seeds, k-NN through the follow-up conditions: elevation +3.34 m, azimuth +1.89 m |
+| `no_interference/{uniform_nlos,mixed_propagation}/history_mechanism_followup_summary.json` | 20 seeds with `--no-interference` (SINR recomputed as SNR = the same simulation with the interfering BSs off). **Multi-antenna: h=0 error +0.6 to +1.0 m, history gain +0.3 to +0.4 m larger. Conclusions unchanged** |
+| `naive_baseline/{uniform_nlos,mixed_propagation}/naive_position_baseline_summary.json` | `naive_position_baseline.py`, 20 seeds: always predict the mean training position. 35.27 m multi-antenna, 38.50 m single-antenna, 35.67 m overall |
 
 ### Reproducing
 
@@ -199,6 +201,10 @@ for h in 1 3 10 20; do .venv/Scripts/python $E/history_mechanism_followup.py --d
 .venv/Scripts/python $E/history_mechanism_followup.py --data-dir $U --single-ant-ratio 0.5 --conditions rss_hist angle_hist full
 .venv/Scripts/python $E/history_mechanism_followup.py --data-dir $M --single-ant-ratio 0.5 --conditions rss_hist angle_hist full snap_los rss_hist_los
 .venv/Scripts/python $E/history_mechanism_followup.py --data-dir $U --seeds 42 1 7 13 99 --models knn
+.venv/Scripts/python $E/history_mechanism_followup.py --data-dir $U --no-interference --conditions pure_snap rss_hist angle_hist full
+.venv/Scripts/python $E/history_mechanism_followup.py --data-dir $M --no-interference --conditions pure_snap rss_hist angle_hist full snap_los
+.venv/Scripts/python $E/naive_position_baseline.py --data-dir $U
+.venv/Scripts/python $E/naive_position_baseline.py --data-dir $M
 ```
 
 ## `superseded/` — kept for provenance, do not cite
@@ -243,3 +249,63 @@ file here is correct.
 
 All of these require the simulation data under `results/grid_localization/grid_25x25/`,
 which is gitignored — see `docs/Project_documentation/SHARING.md` for how to obtain it.
+
+## controlled_grid_2026_10 — regenerated 15x15 controlled grid (2026-10-13)
+
+Source: `results/controlled_grid_2026_10/{centre_bs,ne_bs}` (local, gitignored); data `sim_data_multi_user_2026-10-13_01-02-45` (centre) and `sim_data_ne_bs_2026-10-13_01-02-42` (NE), generated at 3.5 GHz with one uniform UMi NLOS scenario for every walk (generator commit `a86ae4a`). Pipeline: `multi_user_pipeline.py --sinr-dependent-aoa --models xgboost rf --history 3 --n-jobs 8`, all experiments, no tuned parameters. Each folder holds `results_summary.csv`, `per_user_breakdown.csv`, `per_cell_breakdown.csv`, `data_volume_sweep.csv`, `experiment_config.json`, `PIPELINE_REPORT.md` and the simulation's `data_generation_config.jsonc`. Backs technical_documentation.md §7.2–7.3 and report Section 5. Supersedes the 2026-06-12 results (data at 2.6 GHz, walk-start scenarios).
+
+## device_generalization_2026_11 — absolute values against differences, unseen devices (2026-11-07/08)
+
+Source: `results/device_generalization/<arm>/` (local, gitignored). Script `experiments_ablation/device_generalization.py`; each folder holds `device_generalization.csv` (per seed, model, representation, test condition and test group), `device_generalization_summary.csv` (mean and std over the five unseen-user splits, seeds 42–46) and `run_info.json` (data folder and arguments). Representations: `snap` (h = 0), `abs` (levels of the last h + 1 reports), `diff` (consecutive differences), `both`, `wnorm` (levels minus the window mean); h = 5. Test conditions perturb the RSS of test users only: constant offset with σ in {0, 3, 6, 10, 15, 20} dB, drift (6 dB offset plus a 0.1 dB/report random walk), quantization (6 dB offset, 2 dB steps). No static device features are given to the models.
+
+- `macro_mixed*`: old 300-user mixed data (`sim_data_300users_mixed_2026-09-18_20-25-01`), where every user has its own channel realization.
+- `shared*`: shared-environment data `sim_data_shared_devices_2026-11-07` from `run_shared_env_devices.m` (one environment for all users, shared seed 20261107, four device classes, IoT downsampled to 15 % of users).
+- `seed2_*`: the same arms on a second shared environment, `sim_data_shared_devices_2026-11-07_seed2` (shared seed 20261108).
+- Suffixes: `_class` trains on flagship and midtier only; `_aoa` adds AoA embeddings; `_gru` is the GRU sequence model, otherwise XGBoost and random forest; `_nocross` trains and tests only on windows inside one Voronoi zone; `_cross` reports the crossing and interior groups of the full-window model.
+
+- `_aoa_drop`: with `--aoa-dropout 0.3`, the AoA embeddings of 30 % of training users are zeroed, as for a single-antenna device. This fixes the known issue below: IoT error with AoA falls from 51–69 m to 30–38 m.
+- `_var1` to `_var4`: training-variety sweep with `--max-train-users 55` (equal training size); training classes midtier; + flagship; + vehicle; + IoT. Both GRU and XGBoost rows are in the files.
+- `_h10`, `_h20`: history length 10 or 20 instead of 5 (`_h10_nocross` also drops windows that cross a Voronoi zone).
+- `seed2_shared`, `seed2_shared_gru` (added 2026-11-16): all classes in training on the second shared environment, to give the separate-against-shared table a second environment.
+- `macro_uniform*` (added 2026-11-16): old per-user uniform-NLOS campaign B data (`sim_data_300users_2026-07-25_11-46-11`), separate channel realization per user.
+- `shared_uniform*` (added 2026-11-16): shared environment with uniform UMi NLOS in every cell, `sim_data_shared_devices_2026-11-16_uniform_nlos` (`SHARED_UNIFORM_SCENARIO = '3GPP_38.901_UMi_NLOS'`, shared seed 20261107, same users and devices as `shared*`). Pairs with `macro_uniform*` to separate the effect of the shared environment from that of mixed propagation.
+
+Separate against shared environment, all classes in training, h = 5, no offset; h = 0 error in m and history gain (h = 0 error minus error with history) with 95 % t interval over the five splits:
+
+| Propagation | Environment | Model | Devices | h = 0 | Levels | Differences | Both |
+|---|---|---|---|---|---|---|---|
+| Mixed | Separate | XGBoost | multi | 29.4 | 2.3 ± 0.6 | −3.3 ± 0.4 | 2.4 ± 0.6 |
+| Mixed | Separate | XGBoost | single | 28.7 | 2.6 ± 0.5 | −2.9 ± 1.3 | 2.9 ± 0.6 |
+| Mixed | Separate | GRU | multi | 28.3 | 1.8 ± 0.3 | −3.6 ± 0.6 | 2.1 ± 0.8 |
+| Mixed | Separate | GRU | single | 27.8 | 2.3 ± 0.7 | −2.7 ± 1.3 | 2.9 ± 0.6 |
+| Mixed | Shared (1) | XGBoost | multi | 30.6 | 3.9 ± 0.4 | −0.3 ± 0.5 | 4.6 ± 0.4 |
+| Mixed | Shared (1) | XGBoost | single | 32.1 | 2.8 ± 1.1 | −0.2 ± 1.4 | 3.5 ± 0.8 |
+| Mixed | Shared (1) | GRU | multi | 29.8 | 5.2 ± 0.7 | 6.8 ± 1.9 | 9.0 ± 1.3 |
+| Mixed | Shared (1) | GRU | single | 32.1 | 3.6 ± 1.1 | 5.4 ± 3.7 | 7.2 ± 2.0 |
+| Mixed | Shared (2) | XGBoost | multi | 31.4 | 4.1 ± 0.5 | 0.3 ± 0.6 | 5.8 ± 0.6 |
+| Mixed | Shared (2) | XGBoost | single | 31.0 | 3.2 ± 1.0 | −0.6 ± 2.0 | 4.1 ± 1.3 |
+| Mixed | Shared (2) | GRU | multi | 30.4 | 6.2 ± 1.1 | 6.5 ± 2.5 | 8.9 ± 1.8 |
+| Mixed | Shared (2) | GRU | single | 30.7 | 3.9 ± 3.9 | 4.1 ± 4.9 | 5.7 ± 4.3 |
+| Uniform NLOS | Separate | XGBoost | multi | 33.7 | 0.2 ± 0.3 | −2.0 ± 0.4 | 0.4 ± 0.3 |
+| Uniform NLOS | Separate | XGBoost | single | 33.4 | −0.2 ± 0.6 | −2.3 ± 1.2 | −0.2 ± 0.7 |
+| Uniform NLOS | Separate | GRU | multi | 33.6 | 0.3 ± 0.3 | −2.1 ± 0.4 | 0.2 ± 0.4 |
+| Uniform NLOS | Separate | GRU | single | 33.5 | −0.2 ± 0.7 | −1.9 ± 1.3 | −0.0 ± 0.5 |
+| Uniform NLOS | Shared | XGBoost | multi | 34.2 | 5.1 ± 0.5 | 1.1 ± 0.6 | 5.8 ± 0.5 |
+| Uniform NLOS | Shared | XGBoost | single | 32.8 | 2.0 ± 2.0 | −0.7 ± 2.6 | 2.5 ± 2.0 |
+| Uniform NLOS | Shared | GRU | multi | 32.6 | 7.4 ± 1.2 | 5.1 ± 2.0 | 10.1 ± 2.2 |
+| Uniform NLOS | Shared | GRU | single | 33.1 | 3.8 ± 3.1 | 1.8 ± 4.3 | 5.9 ± 3.2 |
+
+With separate realizations and uniform NLOS, history gives no gain for either model. With one shared environment, it gives 5–10 m for multi-antenna users. For single-antenna users, only the GRU with both representations has an interval clear of zero. `shared_uniform_class_gru_h20` (trained on phones, h = 20, no offset) gives on unseen classes: IoT levels 26.1, differences 23.8, both 22.5 m; vehicle 25.2, 21.0, 22.7 m. At a 20 dB offset, levels rise to 35.2 (IoT) and 39.2 m (vehicle), while differences stay unchanged.
+
+Known issue: in the `_class_aoa` arms the IoT group (single antenna, AoA masked to zero) has errors above the constant guess, because no training user has masked AoA (fixed by the `_aoa_drop` arms).
+
+## valstop_2026_11 — macro-cell neural models with validation stopping (2026-11-30)
+
+Source: `results/notebook_experiments/multi_user_poc/seed_repeats_all_models_2026-11-30_*_valstop_*` (local, gitignored). Script `experiments_ablation/seed_repeats_all_models.py --val-frac 0.1`: 10 % of the training users are held out by user (`RandomState(seed + 2000)`), early stopping uses their error, and the test users are only predicted once at the end. Before this rerun, `model_zoo.train_deep` stopped on the test-user error. Seeds 42, 1, 7, 13, 99; h = 0 and h = 5.
+
+- `gru_uniform_nlos_summary.json`, `cnn_uniform_nlos_summary.json`: `sim_data_300users_2026-07-25_11-46-11` (uniform NLOS). The CNN file holds `cnn`, `mask_aware_cnn` and `cnn_attn`.
+- `gru_mixed_summary.json`, `cnn_mixed_summary.json`: `sim_data_300users_mixed_2026-09-18_20-25-01` (mixed propagation).
+
+These replace the neural rows of `ablations_2026_09/seed_repeats_all_models_summary.json` and `mixed_propagation_2026_09/seed_repeats_all_models_summary.json` in the report (Table `tab:history-gain`, the two gain figures). Effect: the h = 5 overall error rose by 0.26 to 0.53 m; the multi-antenna gain changed by at most 0.29 m (uniform: GRU 3.54 to 3.62, 1D-CNN 3.73 to 3.83, mask-aware 3.47 to 3.49, attention 4.06 to 3.77 m; mixed: GRU 3.53 to 3.76, 1D-CNN 3.65 to 3.65, mask-aware 3.50 to 3.49, attention 3.89 to 4.11 m). All single-antenna intervals still span zero.
+
+Reproducing the report values: `paper/Transition_History/figure_scripts/history_gain_data.py --neural-uniform <ablations_2026_09 summary> valstop_2026_11/gru_uniform_nlos_summary.json valstop_2026_11/cnn_uniform_nlos_summary.json --neural-mixed <mixed_propagation_2026_09 summary> valstop_2026_11/gru_mixed_summary.json valstop_2026_11/cnn_mixed_summary.json`, then `fig_history_gain_ci.py data/history_gain_<set>.csv ../figures/<figure>.pdf --xlim -9 6`.

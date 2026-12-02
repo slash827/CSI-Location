@@ -12,8 +12,10 @@
 % NETWORK SETUP:
 %   Grid: 15x15, spacing=2m, offset=[5,5]  =>  X,Y in [5,33]
 %   Serving BS: [48, 48, 10]  (15m north + 15m east of NE corner [33,33])
-%   IBS-1:      [19, -10, 10] (south of grid — N-S SINR gradient)
-%   IBS-2:      [-10, 19, 10] (west of grid  — E-W SINR gradient)
+%   IBS-1:      [-11, 19, 10] (west of grid  — E-W SINR gradient)
+%   IBS-2:      [19, -11, 10] (south of grid — N-S SINR gradient)
+%   (positions are read from the config; the 2026-06-12 data was made with the
+%    earlier [19,-10] / [-10,19] pair)
 %   Features:   RSS and SINR from serving BS only
 %
 % DEVICE PROFILES (same as multi_user_voronoi_15x15 for clean comparison):
@@ -46,11 +48,16 @@ experiment_root = fileparts(fileparts(src_matlab_dir));     % 09_grid_localizati
 workspace_root  = fileparts(fileparts(experiment_root));    % CSI-Location/
 addpath(fullfile(src_matlab_dir, 'core'));
 addpath(fullfile(src_matlab_dir, 'lib'));
+ensure_quadriga();
 
 %% Shared output directory
+shared_suffix = '';
+if evalin('base', 'exist(''RUNNER_SHARED_CHANNEL_SEED'', ''var'')') && ~isempty(evalin('base', 'RUNNER_SHARED_CHANNEL_SEED'))
+    shared_suffix = '_shared_env';
+end
 timestamp  = datestr(now, 'yyyy-mm-dd_HH-MM-SS');
 output_dir = fullfile(workspace_root, 'results', 'grid_localization', ...
-                      'grid_15x15', sprintf('sim_data_ne_bs_%s', timestamp));
+                      'grid_15x15', sprintf('sim_data_ne_bs_%s%s', timestamp, shared_suffix));
 mkdir(output_dir);
 
 %% Top-level log (diary before parfor — captures wrapper-level output only)
@@ -65,7 +72,11 @@ fprintf('Start time:       %s\n', datestr(now));
 fprintf('Output directory: %s\n\n', output_dir);
 
 %% Config and device profiles
-config_name = 'ne_bs_voronoi_15x15_config.jsonc';
+if evalin('base', 'exist(''RUNNER_CONFIG_NAME'', ''var'')') && ~isempty(evalin('base', 'RUNNER_CONFIG_NAME'))
+    config_name = evalin('base', 'RUNNER_CONFIG_NAME');
+else
+    config_name = 'ne_bs_voronoi_15x15_config.jsonc';
+end
 
 % Each row: [n_antennas, antenna_gain_db, ue_height_m, walk_seed]
 profiles = [
@@ -76,6 +87,15 @@ profiles = [
     2, -1.0, 0.9, 500;   % U5: Tablet/IoT
 ];
 profile_names = {'Flagship_A', 'Mid-range', 'Budget_Old', 'Flagship_B', 'Tablet_IoT'};
+
+% Optional shared environment: set RUNNER_SHARED_CHANNEL_SEED in the base workspace
+% (for example 777) to give every user the same channel seed (5th profile column).
+shared_seed = 0;
+if evalin('base', 'exist(''RUNNER_SHARED_CHANNEL_SEED'', ''var'')') && ~isempty(evalin('base', 'RUNNER_SHARED_CHANNEL_SEED'))
+    shared_seed = evalin('base', 'RUNNER_SHARED_CHANNEL_SEED');
+    fprintf('Shared environment: channel seed %d for every user\n', shared_seed);
+end
+profiles = [profiles, repmat(shared_seed, size(profiles, 1), 1)];
 n_users = size(profiles, 1);
 
 %% Print plan
@@ -137,8 +157,23 @@ for u = 1:n_users
 end
 fprintf('Total data: %.0f MB\n', total_mb);
 
+%% Save a copy of the config used and the provenance of this run
+config_path = fullfile(experiment_root, 'configs', config_name);
+copyfile(config_path, fullfile(output_dir, 'data_generation_config.jsonc'));
+[~, git_commit] = system(sprintf('git -C "%s" rev-parse HEAD', workspace_root));
+[~, git_dirty]  = system(sprintf('git -C "%s" status --porcelain -- experiments/09_grid_localization/configs experiments/09_grid_localization/src/matlab', workspace_root));
+cfg_used = read_jsonc(config_path);
+
 %% Save experiment metadata
 experiment_info = struct();
+experiment_info.git_commit        = strtrim(git_commit);
+experiment_info.git_dirty_matlab  = ~isempty(strtrim(git_dirty));
+experiment_info.center_frequency  = cfg_used.channel.center_frequency;
+experiment_info.bandwidth         = cfg_used.channel.bandwidth;
+experiment_info.scenario          = cfg_used.channel.scenario;
+experiment_info.uniform_scenario  = cfg_used.channel.mixed_scenario.uniform_scenario;
+experiment_info.tx_power_dbm      = cfg_used.base_station.tx_power_dbm;
+experiment_info.interferers       = cfg_used.base_station.interferers.positions;
 experiment_info.config_name     = config_name;
 experiment_info.profiles        = profiles;
 experiment_info.profile_names   = profile_names;

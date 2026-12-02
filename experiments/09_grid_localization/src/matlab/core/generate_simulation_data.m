@@ -371,6 +371,13 @@ end
 % Create layout
 l = qd_layout;
 
+% Apply the carrier frequency from the config. QuaDRiGa's default is 2.6 GHz, and
+% this generator never set it before 2026-10-13, so every earlier run of this file
+% (controlled-grid studies, single-user grid sweeps, 25x25 regression runs) was
+% simulated at 2.6 GHz whatever the config said.
+l.simpar.center_frequency = config.center_frequency;
+fprintf('Carrier frequency applied to QuaDRiGa: %.2f GHz\n', l.simpar.center_frequency / 1e9);
+
 % Set scenario (will be overridden per-snapshot if mixed_scenario enabled)
 if ~mixed_scenario_enabled
     l.set_scenario(config.scenario);
@@ -438,6 +445,46 @@ if mixed_scenario_enabled
         end
     end
     l.rx_track.scenario = scenario_per_segment;
+
+    % The track above has a single segment, so QuaDRiGa applies only the first
+    % entry to the WHOLE walk: every user would silently run under the scenario of
+    % the cell its walk starts in. When the config sets
+    % channel.mixed_scenario.uniform_scenario, use that one scenario for the whole
+    % walk explicitly. The Voronoi cells then remain position labels only
+    % (voronoi_cell_id), with no propagation difference between them.
+    if isfield(config_json.channel.mixed_scenario, 'uniform_scenario') && ...
+       ~isempty(config_json.channel.mixed_scenario.uniform_scenario)
+        l.rx_track.scenario = {config_json.channel.mixed_scenario.uniform_scenario};
+        fprintf('  Scenario: UNIFORM %s for the whole walk (Voronoi cells are labels only)\n', ...
+            config_json.channel.mixed_scenario.uniform_scenario);
+    elseif isfield(config_json.channel.mixed_scenario, 'per_cell_segments') && ...
+           config_json.channel.mixed_scenario.per_cell_segments
+        % Real per-cell propagation: split the track into one QuaDRiGa segment per
+        % run of snapshots inside the same Voronoi cell, each with that cell's scenario.
+        % Runs shorter than min_segment_snapshots (boundary jitter) are merged into the
+        % previous segment, and neighbouring runs of the same cell are joined.
+        min_run = 100;
+        if isfield(config_json.channel.mixed_scenario, 'min_segment_snapshots')
+            min_run = config_json.channel.mixed_scenario.min_segment_snapshots;
+        end
+        cid    = voronoi_assignments(:)';
+        starts = [1, find(diff(cid) ~= 0) + 1];
+        lens   = diff([starts, numel(cid) + 1]);
+        keep   = lens >= min_run;  keep(1) = true;
+        starts = starts(keep);
+        seg_cells = cid(starts);
+        dup    = [false, diff(seg_cells) == 0];
+        starts = starts(~dup);
+        seg_cells = seg_cells(~dup);
+        l.rx_track.segment_index = starts;
+        % one row per transmitter (serving BS and interferers use the same scenario)
+        seg_scen = voronoi_scenarios(seg_cells);
+        l.rx_track.scenario = repmat(seg_scen(:)', l.no_tx, 1);
+        fprintf('  Scenario: PER-CELL, %d segments (min run %d snapshots)\n', numel(starts), min_run);
+    else
+        fprintf('  WARNING: one-segment track, scenario of the first cell applies to the whole walk: %s\n', ...
+            scenario_per_segment{1});
+    end
 else
     l.rx_track.scenario = {config.scenario};
 end

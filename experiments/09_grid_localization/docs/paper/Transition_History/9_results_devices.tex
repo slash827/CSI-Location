@@ -1,0 +1,80 @@
+\section{Results: Heterogeneous and Unseen Devices}
+\label{sec:results-devices}
+
+In this section, we turn from new users to new devices, and ask how the history should be presented to a model when devices differ, whether a model trained on some device classes carries over to others, and how its error grows as the devices become more heterogeneous. In brief, the differences between consecutive reports, read by a sequence model, carry across devices. All results use the shared environments of Section~\ref{subsec:shared-env} and test users not seen in training.
+
+% src: docs/results_of_record/device_generalization_2026_11/ (MANIFEST.md);
+% script experiments_ablation/device_generalization.py; tables built from the per-split CSVs
+% (mean over seeds 42-46, 95 % Student-t half-width).
+\subsection{Setup}
+\label{subsec:device-setup}
+
+The data are the shared environments of Section~\ref{subsec:shared-env}. Of the $75$ simulated IoT devices, $39$ are kept so that single-antenna devices make up \SI{15}{\percent} of the users, as in the macro cell, which leaves $264$ users per environment. The input is RSS and SINR, without an angle and without static device attributes, so a model is never told which device it sees. The last $h+1$ reports are given in one of four forms: a single report~($h=0$); the \emph{levels}, that is, RSS and SINR as received at every lag; the \emph{differences} between consecutive reports, without any absolute value; or \emph{both}. Mean-removed levels, the levels minus their window mean, were also tested.
+
+Device heterogeneity is applied to the RSS of the test users only, so that a model calibrated on known devices meets devices that differ from them: a constant offset per test device, drawn from $\mathcal{N}(0,\sigma^2)$ with $\sigma$ from $0$ to \SI{20}{\decibel}; the same offset at $\sigma=\SI{6}{\decibel}$ plus a random walk of \SI{0.1}{\decibel} per report~(drift); or that offset with RSS reported in \SI{2}{\decibel} steps~(quantization). SINR is left unchanged, since a receive-gain offset scales signal, interference, and noise alike. The models are the one-layer GRU and XGBoost of Section~\ref{subsec:shared-env}, over five user splits with \SI{80}{\percent} of the users in training; errors are means over the splits with \SI{95}{\percent} Student-$t$ intervals.
+
+\subsection{Levels, Differences, or Both}
+\label{subsec:device-representation}
+
+Table~\ref{tab:device-offset} gives the error of the GRU, trained on all four classes, as the offset of the test devices grows. With calibrated devices, both forms together are the best input, ahead of the differences, the levels, and a single report. A constant offset cancels exactly in a difference, so the error with differences is the same at every $\sigma$, whereas the levels and both forms degrade as $\sigma$ grows. At \SI{6}{\decibel} the differences are level with both forms together, and as the offset grows further they pull ahead. A slow drift leaves this unchanged, but \SI{2}{\decibel} quantization costs the differences \SI{3.6}{\meter}, so that both forms are again slightly better. The second mixed environment gives the same picture~(Table~\ref{tab:device-supp} in Appendix~\ref{app:devices}). Mean-removed levels, which are also unaffected by the offset, are less accurate than the differences, at \SI{25.6}{\meter} against \SI{23.4}{\meter}.
+
+\begin{table}[h]
+  \centering
+  \caption{Unseen users, first mixed shared environment, GRU at $h=5$ trained on all device classes: mean position error~(m) as the RSS offset of the test devices grows. Means over five user splits with \SI{95}{\percent} Student-$t$ intervals; the best input per row in bold.}
+  \label{tab:device-offset}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Test-device offset & Single report & Levels & Differences & Both \\
+    \midrule
+    \SI{0}{\decibel} & $30.0 \pm 0.9$ & $25.0 \pm 1.2$ & $23.4 \pm 1.6$ & $\mathbf{21.2 \pm 1.2}$ \\
+    \SI{3}{\decibel} & $30.4 \pm 0.9$ & $25.6 \pm 1.1$ & $23.4 \pm 1.6$ & $\mathbf{21.7 \pm 1.2}$ \\
+    \SI{6}{\decibel} & $31.7 \pm 1.3$ & $27.7 \pm 2.0$ & $\mathbf{23.4 \pm 1.6}$ & $23.6 \pm 1.8$ \\
+    \SI{10}{\decibel} & $33.3 \pm 1.5$ & $29.7 \pm 1.5$ & $\mathbf{23.4 \pm 1.6}$ & $24.9 \pm 1.1$ \\
+    \SI{15}{\decibel} & $40.0 \pm 4.7$ & $36.2 \pm 3.1$ & $\mathbf{23.4 \pm 1.6}$ & $30.8 \pm 2.3$ \\
+    \SI{20}{\decibel} & $43.5 \pm 2.3$ & $38.4 \pm 3.2$ & $\mathbf{23.4 \pm 1.6}$ & $33.5 \pm 2.1$ \\
+    \midrule
+    \SI{6}{\decibel} + drift & $32.8 \pm 2.1$ & $29.1 \pm 2.4$ & $\mathbf{23.5 \pm 1.6}$ & $24.6 \pm 1.9$ \\
+    \SI{6}{\decibel} + quantization & $32.1 \pm 0.8$ & $28.3 \pm 1.1$ & $27.0 \pm 1.1$ & $\mathbf{24.8 \pm 1.3}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Device Classes Not Seen in Training}
+\label{subsec:device-unseen}
+
+To test transfer between device classes, the GRU was trained on the two phone classes only and tested on all four, with $h=20$~(Table~\ref{tab:device-unseen}). With the differences, IoT devices and vehicles, which the model never saw, are located at $20.2$ and \SI{18.4}{\meter} in the first mixed environment, as accurately as the phones it was trained on~($19.0$ to \SI{21.5}{\meter}). With the levels, in contrast, they are only $4$ to \SI{6}{\meter} better than with a single report: the levels carry the absolute signal strength of the trained devices, which devices of another antenna gain, height, and noise figure do not share. Longer history helps the differences most; with the same training classes, the error of IoT devices falls further from $h=10$ to $h=20$. The second mixed environment agrees. Under uniform NLOS the differences are still the best input for vehicles, but for IoT devices the three forms of history lie within each other's intervals at zero offset.
+
+Unknown offsets widen the gap. At \SI{20}{\decibel}, unseen IoT devices are at \SI{44.2}{\meter} with the levels, against an unchanged \SI{20.2}{\meter} with the differences, and uniform NLOS shows the same contrast between the two inputs~(Table~\ref{tab:device-supp}).
+
+\begin{table}[h]
+  \centering
+  \caption{Unseen users and unseen device classes, GRU at $h=20$ trained on flagship and mid-tier phones only, no offset: mean position error~(m) in the three shared environments. Means over five user splits with \SI{95}{\percent} Student-$t$ intervals; the best input per row in bold.}
+  \label{tab:device-unseen}
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Environment & Test class & Single report & Levels & Differences & Both \\
+    \midrule
+    Mixed 1 & IoT (unseen) & $37.5 \pm 1.7$ & $33.4 \pm 4.7$ & $\mathbf{20.2 \pm 3.8}$ & $30.5 \pm 4.1$ \\
+            & Vehicle (unseen) & $34.0 \pm 4.7$ & $28.4 \pm 4.5$ & $\mathbf{18.4 \pm 2.6}$ & $24.2 \pm 4.0$ \\
+            & Flagship (trained) & $28.2 \pm 0.5$ & $22.5 \pm 1.2$ & $21.5 \pm 2.1$ & $\mathbf{20.6 \pm 0.8}$ \\
+            & Mid-tier (trained) & $28.7 \pm 1.0$ & $20.5 \pm 2.6$ & $19.3 \pm 2.0$ & $\mathbf{19.0 \pm 2.4}$ \\
+    \midrule
+    Mixed 2 & IoT (unseen) & $35.1 \pm 4.9$ & $28.7 \pm 3.0$ & $\mathbf{21.1 \pm 6.4}$ & $24.1 \pm 1.8$ \\
+            & Vehicle (unseen) & $35.7 \pm 2.5$ & $30.1 \pm 1.7$ & $\mathbf{20.3 \pm 2.2}$ & $24.0 \pm 2.8$ \\
+    \midrule
+    Uniform NLOS & IoT (unseen) & $32.9 \pm 3.5$ & $26.1 \pm 4.6$ & $23.8 \pm 4.7$ & $\mathbf{22.5 \pm 5.4}$ \\
+            & Vehicle (unseen) & $34.6 \pm 3.8$ & $25.2 \pm 2.0$ & $\mathbf{21.0 \pm 2.7}$ & $22.7 \pm 2.5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{The Role of the Model and of the Angle}
+\label{subsec:device-model-angle}
+
+\noindent\textbf{A sequence model is needed.} In both mixed environments, XGBoost given the differences is no more accurate than a single report; in the first, at $h=5$ and no offset it reaches \SI{31.1}{\meter} against \SI{30.8}{\meter}, while the levels and both forms do improve on it~(Table~\ref{tab:device-supp}). The differences still make XGBoost immune to the offset~(its error at \SI{20}{\decibel} is unchanged), but they do not bring the gain in accuracy that the GRU draws from them. Since the differences carry no absolute signal strength, their position information lies in how they evolve along the window, which a sequence model reads and a tree ensemble, splitting on one feature at a time, apparently does not.
+
+\noindent\textbf{In practice.} For a known and calibrated device population, a sequence model given both levels and differences is the most accurate. Where devices may carry unknown gain offsets of more than a few decibels, or belong to classes absent from training, the differences alone keep the error at the level of the trained devices.
+
+\noindent\textbf{With an angle of arrival.} When the BS-side angle is added and the model is trained on multi-antenna devices only, it fails on single-antenna devices, whose angle channels are zero: their error reaches $51$ to \SI{69}{\meter}, worse than a constant guess. Zeroing the angle of a random \SI{30}{\percent} of the training users lowers it to $30$ to \SI{38}{\meter}, at a cost of $1$ to \SI{2}{\meter} for multi-antenna devices; the two runs also differ in their training classes, so this comparison is not fully paired. A model without the angle remains better for IoT devices, and single-antenna devices need their own model.
