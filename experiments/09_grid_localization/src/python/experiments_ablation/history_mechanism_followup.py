@@ -390,6 +390,9 @@ def main():
                     help='TA range step in metres for the *_ta conditions (default 39.04, NR at 30 kHz SCS)')
     ap.add_argument('--single-ant-ratio', type=float, default=0.15)
     ap.add_argument('--b6', action='store_true', help='blocked line-of-sight corridor dataset')
+    ap.add_argument('--aoa-source', choices=['geometric', 'est_multi', 'est_all'], default='geometric',
+                    help='geometric angle + noise (default), or the channel-estimated uplink angle from '
+                         'run_bs_aoa_from_dataset.m for multi-antenna devices only (est_multi) or all (est_all)')
     ap.add_argument('--aoa-noise-std', type=float, default=4.0,
                     help='Gaussian AoA error in degrees, drawn independently per sample (default 4.0)')
     ap.add_argument('--aoa-quant-step', type=float, default=5.0,
@@ -425,6 +428,8 @@ def main():
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
     aoa_tag = ('' if (args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr) == (4.0, 5.0, None)
                else f'aoa{args.aoa_noise_std:g}n{args.aoa_quant_step:g}q_')
+    if args.aoa_source != 'geometric':
+        aoa_tag = f'aoa{args.aoa_source}_'
     if args.aoa_noise_corr is not None:
         aoa_tag += f'rho{args.aoa_noise_corr:g}_'
     if args.no_interference:
@@ -452,7 +457,8 @@ def main():
             df, _, _ = load_and_prepare_data(data_dir, bs_pos, seed=seed,
                                              single_ant_ratio=args.single_ant_ratio,
                                              aoa_noise_std_deg=args.aoa_noise_std,
-                                             aoa_quant_step_deg=args.aoa_quant_step)
+                                             aoa_quant_step_deg=args.aoa_quant_step,
+                                             aoa_source=args.aoa_source)
         else:
             df = prepare_correlated(data_dir, bs_pos, seed, args.single_ant_ratio,
                                     args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr)
@@ -588,7 +594,7 @@ def main():
                  'conditions': conds, 'baseline': BASELINE, 'b6': args.b6,
                  'single_ant_ratio': args.single_ant_ratio, 'has_real_los': has_los,
                  'aoa_noise_std_deg': args.aoa_noise_std, 'aoa_quant_step_deg': args.aoa_quant_step,
-                 'aoa_noise_lag1_corr': args.aoa_noise_corr,
+                 'aoa_noise_lag1_corr': args.aoa_noise_corr, 'aoa_source': args.aoa_source,
                  'interference': 'removed (SINR recomputed as SNR)' if args.no_interference else 'as simulated',
                  'interval': 'Student-t 95% over seed-paired differences',
                  'regions': [{'name': n, 'label': s, 'centre': list(c)} for n, s, c in VORONOI],

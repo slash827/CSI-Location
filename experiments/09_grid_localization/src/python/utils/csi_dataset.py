@@ -65,8 +65,39 @@ def build_derived_features(df):
     return df
 
 
+AOA_SOURCES = ('geometric', 'est_multi', 'est_all')
+AOA_EST_SUBDIR = 'aoa_est_8x4'
+
+
+def apply_estimated_aoa(df_raw, data_dir):
+    """Replace aoa_azimuth / aoa_elevation by the channel-estimated uplink angle.
+
+    Reads <data_dir>/aoa_est_8x4/user<uid>_aoa_est.mat, written by
+    src/matlab/runners/run_bs_aoa_from_dataset.m (8x4 BS panel, beam scan on the
+    noisy uplink channel). The estimate exists for every device.
+    """
+    from scipy.io import loadmat
+    est_dir = Path(data_dir) / AOA_EST_SUBDIR
+    if not est_dir.is_dir():
+        raise FileNotFoundError(f"Estimated-AoA folder not found: {est_dir}")
+    df_raw = df_raw.sort_values(["user_id", "step_index"]).reset_index(drop=True)
+    az = np.empty(len(df_raw), np.float32)
+    el = np.empty(len(df_raw), np.float32)
+    for uid, idx in df_raw.groupby("user_id").indices.items():
+        f = est_dir / f"user{int(uid)}_aoa_est.mat"
+        if not f.exists():
+            raise FileNotFoundError(f"Estimated AoA missing for user {uid}: {f}")
+        m = loadmat(f)
+        steps = df_raw["step_index"].values[idx] - 1          # MATLAB 1-indexed
+        az[idx] = m["aoa_az_est"].ravel()[steps]
+        el[idx] = m["aoa_el_est"].ravel()[steps]
+    df_raw["aoa_azimuth"] = az
+    df_raw["aoa_elevation"] = el
+    return df_raw
+
+
 def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
-                          aoa_noise_std_deg=4.0, aoa_quant_step_deg=5.0):
+                          aoa_noise_std_deg=4.0, aoa_quant_step_deg=5.0, aoa_source="geometric"):
     """
     Full data preparation pipeline:
       1. Load all user recordings from data_dir
@@ -83,6 +114,11 @@ def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
         single_ant_ratio: target fraction of single-antenna users (default 0.15).
         aoa_noise_std_deg: Gaussian std for AoA impairment (deg).
         aoa_quant_step_deg: AoA quantisation step (deg, models codebook).
+        aoa_source: 'geometric' (default: geometric angle + noise + quantisation),
+            'est_multi' (channel-estimated angle, zero for single-antenna UEs as
+            in the default), or 'est_all' (channel-estimated angle for every UE,
+            as an NR BS would measure from any UE's SRS). The estimated variants
+            add no further noise: the estimation error comes from the channel.
 
     Returns:
         df_filt:     pd.DataFrame ready for DerivedCSI1DDataset.
@@ -102,14 +138,22 @@ def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
     df_raw["target_x"] = delta[:, 0].astype(np.float32)
     df_raw["target_y"] = delta[:, 1].astype(np.float32)
 
-    # AoA noise model: Gaussian + quantisation, zero for single-antenna UEs
+    if aoa_source not in AOA_SOURCES:
+        raise ValueError(f"Invalid aoa_source: {aoa_source} (choose from {AOA_SOURCES})")
     mask_ant  = df_raw["n_antennas"] > 1
-    rng_noise = np.random.RandomState(seed)
-    df_raw.loc[mask_ant, "aoa_azimuth"]   += (aoa_noise_std_deg * rng_noise.randn(mask_ant.sum())).astype(np.float32)
-    df_raw.loc[mask_ant, "aoa_elevation"] += (aoa_noise_std_deg * rng_noise.randn(mask_ant.sum())).astype(np.float32)
-    df_raw.loc[mask_ant, "aoa_azimuth"]   = np.round(df_raw.loc[mask_ant, "aoa_azimuth"]   / aoa_quant_step_deg) * aoa_quant_step_deg
-    df_raw.loc[mask_ant, "aoa_elevation"] = np.round(df_raw.loc[mask_ant, "aoa_elevation"] / aoa_quant_step_deg) * aoa_quant_step_deg
-    df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
+    if aoa_source == "geometric":
+        # AoA noise model: Gaussian + quantisation, zero for single-antenna UEs
+        rng_noise = np.random.RandomState(seed)
+        df_raw.loc[mask_ant, "aoa_azimuth"]   += (aoa_noise_std_deg * rng_noise.randn(mask_ant.sum())).astype(np.float32)
+        df_raw.loc[mask_ant, "aoa_elevation"] += (aoa_noise_std_deg * rng_noise.randn(mask_ant.sum())).astype(np.float32)
+        df_raw.loc[mask_ant, "aoa_azimuth"]   = np.round(df_raw.loc[mask_ant, "aoa_azimuth"]   / aoa_quant_step_deg) * aoa_quant_step_deg
+        df_raw.loc[mask_ant, "aoa_elevation"] = np.round(df_raw.loc[mask_ant, "aoa_elevation"] / aoa_quant_step_deg) * aoa_quant_step_deg
+        df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
+    else:
+        df_raw = apply_estimated_aoa(df_raw, data_dir)
+        mask_ant = df_raw["n_antennas"] > 1
+        if aoa_source == "est_multi":
+            df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
 
     # Downsample single-antenna UEs to target ratio
     single_uids = df_raw[df_raw["n_antennas"] == 1]["user_id"].unique()
