@@ -319,3 +319,14 @@ Source: `results/notebook_experiments/multi_user_poc/history_mechanism_deep_*val
 - `exact_aoa_uniform/`: `--aoa-noise-std 0 --aoa-quant-step 1e-6`. h = 0 error 1.99 to 3.33 m; history gain -0.71 to -1.11 m (all intervals clear zero).
 
 These replace `followup_2026_10/neural_uniform_nlos`, `neural_corr_rho0.9` and `neural_exact_aoa` in Section VI and in Figure `fig_aoa_error_model` (panel b neural points, via `figure_scripts/make_figures_followup.py`). The mixed-propagation channel-group rerun was still running when the report was updated.
+
+## classical_baseline_2026_12 — non-learned geometric and Kalman baselines (2026-12-03)
+
+Source: `results/notebook_experiments/multi_user_poc/classical_baseline_ta39.04_*` (local, gitignored). Script `experiments_ablation/classical_baseline.py --ta-step 39.04`, 20 seeds, h = 5, the same unseen-user splits and windows as `history_mechanism_followup.py`; multi-antenna devices only (single-antenna devices report no angle).
+
+- `geo_snap`: azimuth plus range from the elevation, r = (z_BS - h_UE) / tan(el), current report.
+- `geo_mean`: the same from the window (circular mean of azimuth, mean of tan(el)).
+- `ekf`: constant-velocity extended Kalman filter on azimuth and elevation; process noise tuned on 40 training users per seed.
+- `*_ta`: timing advance (39.04 m steps) replaces the elevation as range source (classical E-CID), or is added to the EKF.
+
+Uniform NLOS, multi-antenna MAE (m): geo_snap 33.37, geo_mean 24.70, ekf 28.20; with TA 12.05, 12.20, 14.05. The mixed-propagation file is identical, as it must be: these estimators use only the geometric angle with seeded noise and the TA, and both datasets share users, trajectories and noise seeds. For comparison, XGBoost (leakage_checks_2026_12/ta39_*): h=0 18.7 m, h=5 15.6 m; with TA 10.1 m and 9.5 m.
