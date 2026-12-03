@@ -78,7 +78,7 @@ The $25\times25$ regression runs, which pool five simulated device profiles and 
 For multi-antenna devices in the macro cell, history lowered the error of every one of the seven estimators, by $2.8$ to \SI{3.8}{\meter}, or $15$ to \SI{20}{\percent} of each model's own $h=0$ error~(Figure~\ref{fig:history-gain-ci}; per-model values in Table~\ref{tab:history-gain}). Every interval is clear of zero. The gain is of similar size across instance-based, bagged, boosted, recurrent, convolutional, and attention-based models, so it comes from information that the $h=0$ input lacks and does not depend on the inductive bias of one architecture. These gains are measured under the angle impairment of Section~\ref{subsec:device-model}, in which every report carries an independent \ang{4} error; Section~\ref{subsec:averaging} examines how much of the gain depends on this independence.
 
 % src: results_of_record/classical_baseline_2026_12/uniform_nlos_summary.json (20 seeds, multi-antenna: geo_snap 33.37, geo_mean 24.70, ekf 28.20, geo_snap_ta 12.05, geo_mean_ta 12.20); leakage_checks_2026_12/ta39_uniform_nlos (XGBoost snap 18.74, full gain 3.15; snap_ta 10.11, full_ta 9.51)
-\noindent\textbf{A non-learned reference.} A geometric estimator that takes the bearing from the azimuth and the range from the elevation, the BS height, and the device's carrying height errs by \SI{33.4}{\meter} on multi-antenna devices from a single report, on the same $20$ splits, and by \SI{24.7}{\meter} when the angles are averaged over the same window of six reports. A constant-velocity extended Kalman filter on the two angles reaches \SI{28.2}{\meter}, worse than the plain average, because the range error caused by a \ang{5} step in elevation is far from Gaussian. XGBoost is therefore $9$ to \SI{15}{\meter} more accurate~($18.7$ and \SI{15.6}{\meter}), and history helps the classical estimator in the same way, by averaging the angle. With a simulated timing advance in \SI{39}{\meter} steps as the range source, the geometric estimator reaches $12.1$ to \SI{12.2}{\meter} with or without the window, against $10.1$ and \SI{9.5}{\meter} for XGBoost~(Section~\ref{subsec:limitations}).
+\noindent\textbf{A non-learned reference.} A geometric estimator that takes the bearing from the azimuth and the range from the elevation, the BS height, and the device's carrying height errs by \SI{33.4}{\meter} on multi-antenna devices from a single report, on the same $20$ splits, and by \SI{24.7}{\meter} when the angles are averaged over the same window of six reports. A constant-velocity extended Kalman filter on the two angles reaches \SI{28.2}{\meter}, worse than the plain average, because the range error caused by a \ang{5} step in elevation is far from Gaussian. XGBoost is therefore $9$ to \SI{15}{\meter} more accurate~($18.7$ and \SI{15.6}{\meter}), and history helps the classical estimator in the same way, by averaging the angle. With a simulated timing advance in \SI{39}{\meter} steps as the range source, the geometric estimator reaches $12.1$ to \SI{12.2}{\meter} with or without the window, against $10.1$ and \SI{9.5}{\meter} for XGBoost~(Section~\ref{subsec:gain-ta}).
 
 \begin{figure}[h]
   \centering
@@ -112,3 +112,33 @@ At $h=5$ the six trained models other than $k$-NN fall within \SI{0.7}{\meter} o
 
 % src: followup_2026_10/no_interference/{uniform_nlos,mixed_propagation}/history_mechanism_followup_summary.json (20 seeds; median SINR -3.0 dB; multi-antenna gain larger without interferers by 0.29-0.44 m; single mixed XGB 1.04 +- 0.23 vs 1.14 +- 0.29)
 \noindent\textbf{Without the interfering BSs.} Both macro-cell realizations are interference-limited, with a median SINR of \SI{-3}{\decibel}. Switching the interferers off amounts to replacing SINR by the signal-to-noise ratio computed from the stored RSS. The single-antenna gain under mixed propagation is unchanged, and over $20$ splits the multi-antenna history gain is slightly larger without the interferers, by $0.3$ to \SI{0.4}{\meter}~(Table~\ref{tab:no-interference}).
+
+\subsection{With a Range Measurement}
+\label{subsec:gain-ta}
+
+% src: results_of_record/ta_2026_12/neural_ta39_{uniform,mixed} (seed_repeats_all_models.py --ta-step 39.04 --val-frac 0.1; five splits; multi-antenna h0 and gain h0 -> h5, Student-t): uniform GRU 11.01 / 1.96 +- 0.48 (17.8 %), 1D-CNN 11.80 / 2.53 +- 1.32 (21.4 %), attention 11.82 / 2.41 +- 0.52 (20.4 %), k-NN 14.75 / 0.69 +- 0.43 (4.7 %), XGBoost 10.30 / 1.65 +- 0.06 (16.0 %), RF 10.30 / 1.68 +- 0.20 (16.3 %); mixed GRU 10.59 / 1.89 +- 0.39, 1D-CNN 11.27 / 2.50 +- 0.63, attention 11.85 / 2.88 +- 0.48 (24.3 %), k-NN 13.06 / 0.61 +- 0.44, XGBoost 10.09 / 1.61 +- 0.12, RF 9.96 / 1.61 +- 0.13; single-antenna intervals span zero except mixed XGBoost 1.61 +- 0.27, RF 1.98 +- 0.54
+The macro-cell inputs contain no direct range measurement, whereas an NR BS knows the timing advance~(TA) of every connected UE. To test whether history still helps once the range is measured, a TA was added to every report as one more input channel: the true 2D range, quantized to the \SI{39}{\meter} steps of NR at \SI{30}{\kilo\hertz} subcarrier spacing and represented by the centre of its bin. With the TA, the single-report error of multi-antenna devices falls to $10$ to \SI{12}{\meter} for all models except $k$-NN~(Table~\ref{tab:gain-ta}). History still lowers it by $1.6$ to \SI{2.9}{\meter}, or $16$ to \SI{24}{\percent}, and every interval is clear of zero; $k$-NN gains $0.6$ to \SI{0.7}{\meter}. In relative terms the gain is therefore as large as without the TA, $15$ to \SI{20}{\percent}, although in metres it is smaller. As before, the single-antenna intervals span zero, except for the two tree ensembles under mixed propagation, which gain $1.6$ to \SI{2.0}{\meter}.
+
+% src: leakage_checks_2026_12/ta39_{uniform_nlos,mixed} (20 splits, TA of the current report only: XGBoost multi snap_ta 10.11 / 9.91, gain 0.60 +- 0.04 / 0.61 +- 0.04; strict 1.34 +- 0.04 / 1.23 +- 0.03; RF -0.03 +- 0.10 / 0.07 +- 0.05, strict 1.08 / 1.05); ta_2026_12/ta39_h{10,20}_* (XGBoost 0.64-0.75, strict 1.34-1.47); ta_2026_12/ta9.76_*, ta78.08_* (XGBoost h0 5.51-5.57 / 13.00-13.53; gain 0.27-0.29 / 1.11-1.12; strict 1.07-1.16 / 1.70-1.81)
+Part of this gain comes from the history of the TA itself, since a change of TA bin between reports locates the device within the bin. When only the current report carries the TA, the history of the channel alone lowers the error of XGBoost by \SI{0.6}{\meter} over $20$ splits, or by $1.2$ to \SI{1.3}{\meter} with the strict single-report input of Section~\ref{subsec:limitations}, and longer windows of $10$ and $20$ reports add at most \SI{0.15}{\meter} to this. Random Forest gains nothing from the channel history with the main input, and \SI{1.1}{\meter} with the strict input. The gain follows the TA step: with steps of \SI{9.8}{\meter} the channel history adds \SI{0.3}{\meter} to a single-report error of $5.5$ to \SI{5.6}{\meter}, and with steps of \SI{78}{\meter} it adds \SI{1.1}{\meter} to $13.0$ to \SI{13.5}{\meter}~(strict input \SI{1.1}{\meter} and $1.7$ to \SI{1.8}{\meter}). Much of what the channel history adds without the TA is therefore range information, and a measured range takes its place; what remains is the history of the TA and of the bearing within the range bin.
+
+\begin{table}[h]
+  \centering
+  \caption{Macro cell with a timing advance in \SI{39}{\meter} steps as one more input of every report, multi-antenna devices: single-report error and its reduction at $h=5$~(m). Seed-paired means with \SI{95}{\percent} Student-$t$ intervals over five user splits.}
+  \label{tab:gain-ta}
+  \small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+     & \multicolumn{2}{c}{Uniform NLOS} & \multicolumn{2}{c}{Mixed} \
+    \cmidrule(lr){2-3}\cmidrule(l){4-5}
+    Model & $h=0$ & Gain & $h=0$ & Gain \
+    \midrule
+    $k$-NN               & $14.8$ & $0.69 \pm 0.43$ & $13.1$ & $0.61 \pm 0.44$ \
+    Random Forest        & $10.3$ & $1.68 \pm 0.20$ & $10.0$ & $1.61 \pm 0.13$ \
+    XGBoost              & $10.3$ & $1.65 \pm 0.06$ & $10.1$ & $1.61 \pm 0.12$ \
+    GRU                  & $11.0$ & $1.96 \pm 0.48$ & $10.6$ & $1.89 \pm 0.39$ \
+    1D-CNN               & $11.8$ & $2.53 \pm 1.32$ & $11.3$ & $2.50 \pm 0.63$ \
+    1D-CNN + attention   & $11.8$ & $2.41 \pm 0.52$ & $11.9$ & $2.88 \pm 0.48$ \
+    \bottomrule
+  \end{tabular}
+\end{table}

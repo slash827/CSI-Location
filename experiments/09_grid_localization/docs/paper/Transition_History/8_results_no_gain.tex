@@ -1,7 +1,7 @@
 \section{Results: The Limits of History}
 \label{sec:results-no-gain}
 
-In this section, we examine the one setting of Table~\ref{tab:cross-study} in which history does not help, single-antenna devices in the macro cell, and examine it from three sides: the range of the macro cell, the fact that its test users were not seen in training, and a second simulation design with an environment common to all users.
+In this section, we examine the one setting of Table~\ref{tab:cross-study} in which history does not help, single-antenna devices in the macro cell, and examine it from three sides: the range of the macro cell, the fact that its test users were not seen in training, and a second simulation design with an environment common to all users. A last subsection examines a limit of the multi-antenna gain: an arrival angle estimated from the channel instead of the geometric angle with an independent error.
 
 % src: followup_2026_10/uniform_nlos/history_mechanism_followup_summary.json summary.{xgboost,random_forest}.full.single.gain_vs_snap.all (20 seeds, Student-t: XGB -0.18 +- 0.34, RF +0.42 +- 0.39, 1.1 %); fig_history_gain_ci.m output (five-split families: all single-antenna intervals span zero); single_share_50/uniform_nlos (20 seeds: XGB +0.30 +- 0.24, RF +0.18 +- 0.24); followup20 user_counts (3-11 single-antenna test users per split, mean 6.85)
 For single-antenna devices in the macro cell, history produced no meaningful change in error in any of the seven estimators~(Figure~\ref{fig:history-gain-ci}). Over $20$ splits the errors of XGBoost and Random Forest change by about \SI{1}{\percent} at most, and the intervals of the five other estimators, over five splits, all span zero; the same seven models gained $15$ to \SI{20}{\percent} on multi-antenna devices drawn from the same test users. Each split holds only $3$ to $11$ single-antenna test users, which is why their intervals are wider; with half of the devices single-antenna, the gain is at most \SI{0.3}{\meter}. History therefore gives these devices no more than about \SI{1}{\percent} on uniform-NLOS data.
@@ -74,6 +74,38 @@ A common environment with a mixed device population therefore lets history, and 
           &          &         & Single & $32.8$ & $2.0 \pm 2.0$ & $-0.7 \pm 2.6$ & $2.5 \pm 2.0$ \\
           &          & GRU     & Multi  & $32.6$ & $7.4 \pm 1.2$ & $5.1 \pm 2.0$  & $10.1 \pm 2.2$ \\
           &          &         & Single & $33.1$ & $3.8 \pm 3.1$ & $1.8 \pm 4.3$  & $5.9 \pm 3.2$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{A Channel-Estimated Angle}
+\label{subsec:estimated-aoa}
+
+% src: results_of_record/estimated_aoa_2026_12 (MANIFEST; 20 splits, h = 5, multi-antenna, seed-paired Student-t): est_multi uniform XGB h0 33.47, rss_hist +0.24 +- 0.14, angle_hist +0.11 +- 0.14, full +0.21 +- 0.15; RF h0 33.32, +0.29, -0.17, +0.41 +- 0.13; single-antenna h0 36.02 (XGB); est_multi mixed XGB h0 10.43, rss_hist +0.33 +- 0.07, angle_hist +1.30 +- 0.08, full +1.35 +- 0.08 (20/20 splits positive); RF h0 8.72, -0.21, +1.33, +1.12 +- 0.08; noise model h0 18.74 / 17.48 (ta_2026_12 table); classical_baseline_2026_12 geo_snap 33.37
+The macro-cell results so far use the geometric angle with an independent error. With the angle estimated from the channel~(Section~\ref{subsec:device-model}), the outcome depends on the propagation~(Table~\ref{tab:estimated-aoa}). Under mixed propagation the estimate is better than the angle model in most reports, and the single-report error of XGBoost falls from $17.5$ to \SI{10.4}{\meter}. History still lowers it by \SI{1.35}{\meter}, or \SI{13}{\percent}, positive in all $20$ splits, and Random Forest gains \SI{1.1}{\meter}. Almost all of this comes from the angle history; RSS history adds at most \SI{0.3}{\meter}. Under uniform NLOS the estimate is poor: from a single report XGBoost reaches \SI{33.5}{\meter}, close to the geometric estimator of Section~\ref{subsec:gain-macro}~(\SI{33.4}{\meter}) and not far from single-antenna devices, which report no angle~(\SI{36.0}{\meter}). History then adds only $0.2$ to \SI{0.4}{\meter}, about \SI{1}{\percent}, and this comes from the RSS history; the angle history adds nothing.
+
+% src: estimated_aoa_2026_12/aoa_error_stats.json (azimuth error correlation lag 1 / lag 4, mean over users: uniform 0.49 / 0.43, 2-report chunks 0.50 / 0.45, mixed 0.44 / 0.30); est_multi_c2 uniform XGB full +0.32 +- 0.17, RF +0.44 +- 0.14, angle_hist -0.03 / -0.30
+The reason is the one found in Section~\ref{subsec:averaging}: the error of the NLOS estimate is not independent between reports. Its correlation is $0.49$ between successive reports and still $0.43$ four reports, or \SI{16}{\meter}, apart. Cutting the walks into chunks of two reports, so that scatterers are drawn anew every \SI{8}{\meter}, leaves the correlation at $0.50$ and $0.45$ and the history gain unchanged~(XGBoost $0.3$, Random Forest \SI{0.4}{\meter}). The error is therefore a property of the location, a bias that follows the spatially consistent channel maps, and averaging nearby reports cannot remove it; this is the case of a correlation close to one in Figure~\ref{fig:aoa-error-model}b. Under mixed propagation the correlation is lower, $0.44$ and $0.30$, because the large errors are confined to the NLOS regions, while the LOS regions give nearly exact angles that change with the position.
+
+% src: estimated_aoa_2026_12 est_all_mixed (single-antenna XGB h0 11.32 vs 30.64 with est_multi; full +1.78 +- 0.21; RF h0 9.90, full +1.43 +- 0.19)
+With a realistic angle estimate the history gain therefore depends on the propagation: where part of the cell has LOS, history keeps a gain of about \SI{13}{\percent}; in a cell without LOS, the angle estimate limits both the single report and the history. Because in NR the BS measures the uplink angle, it can do so for single-antenna devices as well. Given the estimated angle, single-antenna devices under mixed propagation fall from $30.6$ to \SI{11.3}{\meter} with XGBoost and gain a further \SI{1.8}{\meter} from history, which removes most of the difference between the two device groups that Section~\ref{subsec:mixed-single} examines.
+
+\begin{table}[h]
+  \centering
+  \caption{Macro cell with the channel-estimated angle, multi-antenna devices: single-report error and its reduction at $h=5$~(m) from the RSS history, the angle history, and the full history. Seed-paired means with \SI{95}{\percent} Student-$t$ intervals over $20$ user splits. For comparison, the angle model of Section~\ref{subsec:device-model} gives $h=0$ errors of $18.7$ and \SI{17.5}{\meter} for XGBoost and full-history gains of $3.2$ and \SI{2.8}{\meter}.}
+  \label{tab:estimated-aoa}
+  \small
+  \begin{tabular}{@{}lllrrrr@{}}
+    \toprule
+    Propagation & Chunk & Model & $h=0$ & RSS & Angle & Full \
+    \midrule
+    Uniform NLOS & \SI{20}{\meter} & XGBoost       & $33.5$ & $0.24 \pm 0.14$  & $0.11 \pm 0.14$  & $0.21 \pm 0.15$ \
+                 &                 & Random Forest & $33.3$ & $0.29 \pm 0.15$  & $-0.17 \pm 0.16$ & $0.41 \pm 0.13$ \
+                 & \SI{8}{\meter}  & XGBoost       & $33.5$ & $0.24 \pm 0.16$  & $-0.03 \pm 0.15$ & $0.32 \pm 0.17$ \
+                 &                 & Random Forest & $33.4$ & $0.33 \pm 0.16$  & $-0.30 \pm 0.16$ & $0.44 \pm 0.14$ \
+    \midrule
+    Mixed        & \SI{20}{\meter} & XGBoost       & $10.4$ & $0.33 \pm 0.07$  & $1.30 \pm 0.08$  & $1.35 \pm 0.08$ \
+                 &                 & Random Forest & $8.7$  & $-0.21 \pm 0.06$ & $1.33 \pm 0.10$  & $1.12 \pm 0.08$ \
     \bottomrule
   \end{tabular}
 \end{table}
