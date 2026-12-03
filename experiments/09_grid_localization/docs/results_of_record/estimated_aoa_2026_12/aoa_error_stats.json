@@ -1,0 +1,38 @@
+{
+ "note": "Channel-estimated uplink AoA (run_bs_aoa_from_dataset.m, 8x4 3gpp-3d panel, boresight -135 deg, Bartlett beam scan, UE 23 dBm, BS NF 5 dB, 32 subcarriers) vs geometric angle; all devices; generated 2026-12-03",
+ "stats": {
+  "uniform_aoa_est_8x4": {
+   "n_snapshots": 186768,
+   "n_users": 300,
+   "az_abs_err_median_deg": 17.79948539601935,
+   "az_abs_err_p90_deg": 47.69932241533102,
+   "az_err_rms_deg": 30.029064234005066,
+   "el_abs_err_median_deg": 2.1092039014239097,
+   "ul_snr_median_db": 15.484609999991891,
+   "az_err_lag1_corr_mean_over_users": 0.48586447962954726,
+   "az_err_lag4_corr_mean_over_users": 0.43300208338560936
+  },
+  "uniform_aoa_est_8x4_c2": {
+   "n_snapshots": 186768,
+   "n_users": 300,
+   "az_abs_err_median_deg": 17.48105740682979,
+   "az_abs_err_p90_deg": 47.6900675259798,
+   "az_err_rms_deg": 30.013268656113105,
+   "el_abs_err_median_deg": 2.1601232248652393,
+   "ul_snr_median_db": 15.193813402209326,
+   "az_err_lag1_corr_mean_over_users": 0.4960788827369197,
+   "az_err_lag4_corr_mean_over_users": 0.4532534252789184
+  },
+  "mixed_aoa_est_8x4": {
+   "n_snapshots": 186768,
+   "n_users": 300,
+   "az_abs_err_median_deg": 1.5434157568508624,
+   "az_abs_err_p90_deg": 40.649681697783194,
+   "az_err_rms_deg": 22.498100783455634,
+   "el_abs_err_median_deg": 0.18723798534958114,
+   "ul_snr_median_db": 31.43381072895538,
+   "az_err_lag1_corr_mean_over_users": 0.44385106411120356,
+   "az_err_lag4_corr_mean_over_users": 0.3036658749613765
+  }
+ }
+}

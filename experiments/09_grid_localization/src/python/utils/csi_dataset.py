@@ -69,7 +69,7 @@ AOA_SOURCES = ('geometric', 'est_multi', 'est_all')
 AOA_EST_SUBDIR = 'aoa_est_8x4'
 
 
-def apply_estimated_aoa(df_raw, data_dir):
+def apply_estimated_aoa(df_raw, data_dir, est_subdir=AOA_EST_SUBDIR):
     """Replace aoa_azimuth / aoa_elevation by the channel-estimated uplink angle.
 
     Reads <data_dir>/aoa_est_8x4/user<uid>_aoa_est.mat, written by
@@ -77,7 +77,7 @@ def apply_estimated_aoa(df_raw, data_dir):
     noisy uplink channel). The estimate exists for every device.
     """
     from scipy.io import loadmat
-    est_dir = Path(data_dir) / AOA_EST_SUBDIR
+    est_dir = Path(data_dir) / est_subdir
     if not est_dir.is_dir():
         raise FileNotFoundError(f"Estimated-AoA folder not found: {est_dir}")
     df_raw = df_raw.sort_values(["user_id", "step_index"]).reset_index(drop=True)
@@ -97,7 +97,8 @@ def apply_estimated_aoa(df_raw, data_dir):
 
 
 def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
-                          aoa_noise_std_deg=4.0, aoa_quant_step_deg=5.0, aoa_source="geometric"):
+                          aoa_noise_std_deg=4.0, aoa_quant_step_deg=5.0, aoa_source="geometric",
+                          aoa_est_subdir=AOA_EST_SUBDIR):
     """
     Full data preparation pipeline:
       1. Load all user recordings from data_dir
@@ -150,7 +151,7 @@ def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
         df_raw.loc[mask_ant, "aoa_elevation"] = np.round(df_raw.loc[mask_ant, "aoa_elevation"] / aoa_quant_step_deg) * aoa_quant_step_deg
         df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
     else:
-        df_raw = apply_estimated_aoa(df_raw, data_dir)
+        df_raw = apply_estimated_aoa(df_raw, data_dir, aoa_est_subdir)
         mask_ant = df_raw["n_antennas"] > 1
         if aoa_source == "est_multi":
             df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0

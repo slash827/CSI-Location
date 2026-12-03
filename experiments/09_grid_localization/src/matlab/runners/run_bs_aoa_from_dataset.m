@@ -19,16 +19,18 @@
 %
 % Usage (from src/matlab):
 %   matlab -batch "AOA_DATA_DIR='<dataset folder>'; run('runners/run_bs_aoa_from_dataset.m')"
-%   optional: AOA_USERS = 1:100 (subset, for parallel processes); AOA_CHUNKS_PER_LAYOUT = 300
+%   optional: AOA_USERS = 1:100 (subset, for parallel processes); AOA_CHUNKS_PER_LAYOUT = 300;
+%             AOA_CHUNK = 5 (snapshots per chunk; other values write to aoa_est_8x4_c<AOA_CHUNK>)
 
 if ~exist('AOA_DATA_DIR', 'var'), error('Set AOA_DATA_DIR to the dataset folder.'); end
 if ~exist('AOA_USERS', 'var'), AOA_USERS = []; end
 if ~exist('AOA_CHUNKS_PER_LAYOUT', 'var'), AOA_CHUNKS_PER_LAYOUT = 300; end
+if ~exist('AOA_CHUNK', 'var'), AOA_CHUNK = 5; end
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(fileparts(here), 'lib'));
 ensure_quadriga();
 
-CHUNK = 5;                       % snapshots per chunk (5 x 4 m = 20 m)
+CHUNK = AOA_CHUNK;               % snapshots per chunk (default 5 x 4 m = 20 m)
 BORESIGHT = -135;                % deg, QuaDRiGa azimuth convention
 N_SC = 32;                       % subcarriers for the estimate
 P_UE_DBM = 23; NF_DB = 5;        % UE (SRS) power, BS noise figure
@@ -42,7 +44,9 @@ lambda = 299792458 / center_freq;
 noise_var = 10 ^ ((-174 + 10 * log10(bandwidth) + NF_DB - P_UE_DBM) / 10);
 [arr, sec] = build_bs_sector_array(center_freq, 4, 8, BORESIGHT);
 
-out_dir = fullfile(AOA_DATA_DIR, 'aoa_est_8x4');
+out_name = 'aoa_est_8x4';
+if CHUNK ~= 5, out_name = sprintf('aoa_est_8x4_c%d', CHUNK); end
+out_dir = fullfile(AOA_DATA_DIR, out_name);
 if ~isfolder(out_dir), mkdir(out_dir); end
 files = dir(fullfile(AOA_DATA_DIR, 'mat_files', 'user*_ne_bs_25x25.mat'));
 uids = sort(cellfun(@(s) sscanf(s, 'user%d_'), {files.name}));

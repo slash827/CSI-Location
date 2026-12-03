@@ -330,3 +330,66 @@ Source: `results/notebook_experiments/multi_user_poc/classical_baseline_ta39.04_
 - `*_ta`: timing advance (39.04 m steps) replaces the elevation as range source (classical E-CID), or is added to the EKF.
 
 Uniform NLOS, multi-antenna MAE (m): geo_snap 33.37, geo_mean 24.70, ekf 28.20; with TA 12.05, 12.20, 14.05. The mixed-propagation file is identical, as it must be: these estimators use only the geometric angle with seeded noise and the TA, and both datasets share users, trajectories and noise seeds. For comparison, XGBoost (leakage_checks_2026_12/ta39_*): h=0 18.7 m, h=5 15.6 m; with TA 10.1 m and 9.5 m.
+
+### valstop_2026_12 additions (2026-12-04)
+
+- `rho0.5_uniform/`, `rho0.99_uniform/`: as `rho0.9_uniform/` with lag-1 correlation 0.5 and 0.99 (`--aoa-noise-corr`), conditions snap and full. Multi-antenna full-history gain, h = 0 error about 19.4 to 20.1 m: rho 0.5 GRU 2.11 ± 0.64, 1D-CNN 1.49 ± 0.27, attention 1.61 ± 0.30, mask-aware 1.55 ± 0.52 m (7.6 to 10.6 %); rho 0.99 GRU 1.01 ± 0.77, 1D-CNN 0.67 ± 0.43, attention 0.37 ± 0.92, mask-aware 0.29 ± 0.73 m (1.5 to 5.0 %; the attention and mask-aware intervals span zero).
+- `moreseeds_uniform/`, `moreseeds_mixed/`: `seed_repeats_all_models.py --val-frac 0.1 --seeds 3 11 17 23 29 --models gru cnn cnn_attn mask_aware_cnn`, five further splits for the four neural models (to be pooled with `valstop_2026_11`, ten splits in total). Not yet used in the report.
+
+## ta_2026_12 — synthetic timing advance (2026-12-04)
+
+Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_*` and `seed_repeats_all_models_*_valstop_ta39` of 2026-12-03 (local, gitignored). TA is the centre of the true 2D range's bin; NR at 30 kHz SCS gives 39.04 m steps. Two protocols:
+
+1. `history_mechanism_followup.py` (XGBoost, RF, 20 seeds): TA for the current report only, so the gain measures the history of the channel alone. Conditions snap_ta / full_ta (main input) and snap_ta_clean / full_ta_clean (strict input: no delta_t, no first differences, no carrying height).
+2. `seed_repeats_all_models.py --ta-step 39.04 --val-frac 0.1` (all models, five seeds 42, 1, 7, 13, 99, h = 0 and 5): TA is one more per-report channel, so the window also carries the TA of the previous reports.
+
+Files:
+- `ta9.76_{uniform,mixed}/`, `ta78.08_{uniform,mixed}/`: protocol 1, h = 5, `--ta-step 9.76` / `78.08`.
+- `ta39_h10_{uniform,mixed}/`, `ta39_h20_{uniform,mixed}/`: protocol 1, `--history 10` / `20`, 39.04 m (h = 5 is `leakage_checks_2026_12/ta39_*`).
+- `ta39_rho0.9_uniform/`: protocol 1, h = 5, angle error with lag-1 correlation 0.9.
+- `neural_ta39_{uniform,mixed}/`: protocol 2.
+
+Protocol 1, XGBoost, multi-antenna, seed-paired gain full_ta − snap_ta (strict input in brackets), 95 % t interval over 20 splits:
+
+| TA step | h | Uniform h = 0 | Uniform gain | Mixed h = 0 | Mixed gain |
+|---|---|---|---|---|---|
+| none | 5 | 18.74 | 3.15 ± 0.12 | 17.48 | 2.75 ± 0.15 |
+| 9.76 m | 5 | 5.57 | 0.27 ± 0.06 (1.16 ± 0.04) | 5.51 | 0.29 ± 0.05 (1.07 ± 0.04) |
+| 39.04 m | 5 | 10.11 | 0.60 ± 0.04 (1.34 ± 0.04) | 9.91 | 0.61 ± 0.04 (1.23 ± 0.03) |
+| 39.04 m | 10 | 10.13 | 0.69 ± 0.03 (1.37 ± 0.05) | 9.90 | 0.64 ± 0.05 (1.34 ± 0.02) |
+| 39.04 m | 20 | 10.13 | 0.75 ± 0.07 (1.47 ± 0.03) | 9.92 | 0.72 ± 0.04 (1.38 ± 0.03) |
+| 78.08 m | 5 | 13.53 | 1.12 ± 0.07 (1.81 ± 0.07) | 13.00 | 1.11 ± 0.04 (1.70 ± 0.05) |
+
+Random Forest with TA in protocol 1 gains −0.03 to 0.07 m at 39.04 m and h = 5 and loses at 9.76 m and at 39.04 m with h = 10 or 20 (−0.4 to −1.6 m) with the main input, and gains −0.1 to 1.1 m with the strict input; at 78.08 m it gains 1.03 to 1.88 m. With rho = 0.9 and TA (uniform), XGBoost gains 0.11 ± 0.03 m (strict 0.21 ± 0.03).
+
+Protocol 2, multi-antenna, h = 0 error and seed-paired gain h = 0 → h = 5 (five splits):
+
+| Model | Uniform h = 0 | Uniform gain | Mixed h = 0 | Mixed gain |
+|---|---|---|---|---|
+| GRU | 11.01 | 1.96 ± 0.48 (17.8 %) | 10.59 | 1.89 ± 0.39 (17.8 %) |
+| 1D-CNN | 11.80 | 2.53 ± 1.32 (21.4 %) | 11.27 | 2.50 ± 0.63 (22.2 %) |
+| 1D-CNN + attention | 11.82 | 2.41 ± 0.52 (20.4 %) | 11.85 | 2.88 ± 0.48 (24.3 %) |
+| k-NN | 14.75 | 0.69 ± 0.43 (4.7 %) | 13.06 | 0.61 ± 0.44 (4.7 %) |
+| XGBoost | 10.30 | 1.65 ± 0.06 (16.0 %) | 10.09 | 1.61 ± 0.12 (15.9 %) |
+| Random Forest | 10.30 | 1.68 ± 0.20 (16.3 %) | 9.96 | 1.61 ± 0.13 (16.1 %) |
+
+Single-antenna intervals span zero except mixed XGBoost 1.61 ± 0.27 and RF 1.98 ± 0.54 m. The difference between the protocols (XGBoost 0.6 against 1.65 m) is the TA history: protocol 2 sees when the range crosses a TA bin.
+
+## estimated_aoa_2026_12 — channel-estimated uplink angle (2026-12-04)
+
+Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_aoaest_*` of 2026-12-03 (local, gitignored); estimates in `<dataset>/aoa_est_8x4/` and `aoa_est_8x4_c2/`. `src/matlab/runners/run_bs_aoa_from_dataset.m` replaces the angle of the existing macro-cell datasets (RSS, SINR, trajectories and devices unchanged): every user's walk is cut into chunks of 5 snapshots (20 m; `_c2`: 2 snapshots, 8 m), each a short QuaDRiGa track toward a BS carrying one 8x4 `3gpp-3d` panel at boresight −135° (the grid lies within ±45°); 300 chunks per layout share its spatially consistent maps. `estimate_bs_aoa.m`: complex Gaussian noise for a 23 dBm UE and a 5 dB BS noise figure over the full bandwidth, strongest panel, Bartlett beam scan on 32 subcarriers (4° grid, refined to 0.5°). `aoa_error_stats.json` holds the error statistics: azimuth absolute error median / p90 uniform NLOS 17.8° / 47.7°, mixed 1.5° / 40.6°; elevation median 2.1° / 0.2°; uplink SNR median 15.5 / 31.4 dB; azimuth error correlation at lag 1 / lag 4 (16 m) uniform 0.49 / 0.43 (c2: 0.50 / 0.45), mixed 0.44 / 0.30.
+
+`history_mechanism_followup.py --aoa-source est_multi` (angle for multi-antenna devices only, as in the report) or `est_all` (all devices), 20 seeds, h = 5, no AoA noise model. Multi-antenna, h = 0 error and gain over snap:
+
+| Run | Model | h = 0 | rss_hist | angle_hist | full |
+|---|---|---|---|---|---|
+| est_multi uniform | XGBoost | 33.47 | 0.24 ± 0.14 | 0.11 ± 0.14 | 0.21 ± 0.15 |
+| est_multi uniform | RF | 33.32 | 0.29 ± 0.15 | −0.17 ± 0.16 | 0.41 ± 0.13 |
+| est_multi_c2 uniform | XGBoost | 33.51 | 0.24 ± 0.16 | −0.03 ± 0.15 | 0.32 ± 0.17 |
+| est_multi_c2 uniform | RF | 33.39 | 0.33 ± 0.16 | −0.30 ± 0.16 | 0.44 ± 0.14 |
+| est_multi mixed | XGBoost | 10.43 | 0.33 ± 0.07 | 1.30 ± 0.08 | 1.35 ± 0.08 |
+| est_multi mixed | RF | 8.72 | −0.21 ± 0.06 | 1.33 ± 0.10 | 1.12 ± 0.08 |
+| est_all mixed | XGBoost | 9.91 | 0.31 ± 0.05 | 1.39 ± 0.08 | 1.45 ± 0.07 |
+| est_all mixed | RF | 8.53 | −0.08 ± 0.06 | 1.32 ± 0.09 | 1.21 ± 0.08 |
+
+`est_all` uniform and `est_all_c2` uniform match `est_multi` within 0.1 m. With `est_all` under mixed propagation, single-antenna devices go from 30.6 m (no angle) to 11.3 m (XGBoost) and gain 1.78 ± 0.21 m from history. For comparison, the noise-model angle (4° independent + 5° codebook) gives h = 0 18.74 m (uniform) and 17.48 m (mixed), with full-history gains of 3.15 and 2.75 m.
