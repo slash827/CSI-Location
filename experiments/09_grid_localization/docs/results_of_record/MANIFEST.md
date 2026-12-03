@@ -309,3 +309,13 @@ Source: `results/notebook_experiments/multi_user_poc/seed_repeats_all_models_202
 These replace the neural rows of `ablations_2026_09/seed_repeats_all_models_summary.json` and `mixed_propagation_2026_09/seed_repeats_all_models_summary.json` in the report (Table `tab:history-gain`, the two gain figures). Effect: the h = 5 overall error rose by 0.26 to 0.53 m; the multi-antenna gain changed by at most 0.29 m (uniform: GRU 3.54 to 3.62, 1D-CNN 3.73 to 3.83, mask-aware 3.47 to 3.49, attention 4.06 to 3.77 m; mixed: GRU 3.53 to 3.76, 1D-CNN 3.65 to 3.65, mask-aware 3.50 to 3.49, attention 3.89 to 4.11 m). All single-antenna intervals still span zero.
 
 Reproducing the report values: `paper/Transition_History/figure_scripts/history_gain_data.py --neural-uniform <ablations_2026_09 summary> valstop_2026_11/gru_uniform_nlos_summary.json valstop_2026_11/cnn_uniform_nlos_summary.json --neural-mixed <mixed_propagation_2026_09 summary> valstop_2026_11/gru_mixed_summary.json valstop_2026_11/cnn_mixed_summary.json`, then `fig_history_gain_ci.py data/history_gain_<set>.csv ../figures/<figure>.pdf --xlim -9 6`.
+
+## valstop_2026_12 — Section VI neural results with validation stopping (2026-12-03)
+
+Source: `results/notebook_experiments/multi_user_poc/history_mechanism_deep_*valstop_*` (local, gitignored). Script `experiments_ablation/history_mechanism_deep.py --models gru cnn cnn_attn mask_aware_cnn --val-frac 0.1`, seeds 42, 1, 7, 13, 99, h = 5, uniform NLOS (`sim_data_300users_2026-07-25_11-46-11`). Stopping as in `valstop_2026_11`. Each file holds all four models.
+
+- `channels_uniform/`: conditions snap, rss_hist, angle_hist, angle_mean, full. Multi-antenna gain over snap: angle_hist 3.01 to 3.48 m, full 2.78 to 3.31 m, rss_hist -0.04 to +0.29 m (no interval clears zero).
+- `rho0.9_uniform/`: 4° error with lag-1 correlation 0.9 (`--aoa-noise-corr 0.9`). Full-history gain 0.45 to 0.91 m (2.3 to 4.6 %); the mask-aware interval spans zero.
+- `exact_aoa_uniform/`: `--aoa-noise-std 0 --aoa-quant-step 1e-6`. h = 0 error 1.99 to 3.33 m; history gain -0.71 to -1.11 m (all intervals clear zero).
+
+These replace `followup_2026_10/neural_uniform_nlos`, `neural_corr_rho0.9` and `neural_exact_aoa` in Section VI and in Figure `fig_aoa_error_model` (panel b neural points, via `figure_scripts/make_figures_followup.py`). The mixed-propagation channel-group rerun was still running when the report was updated.

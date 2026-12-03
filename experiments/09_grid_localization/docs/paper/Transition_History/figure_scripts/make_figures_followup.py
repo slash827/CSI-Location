@@ -114,8 +114,9 @@ def aoa_error_model():
         b.errorbar(xs, [t[0] for t in v], yerr=[t[1] for t in v], color=col, linewidth=1.1, marker='o',
                    markersize=3.5, capsize=1.8, elinewidth=0.7, label=name, zorder=3)
     # neural models: mean of the four families at the report's setting (rho = 0) and at rho = 0.9
-    neural = {0: ['neural_uniform_nlos/cnn-gru', 'neural_uniform_nlos/cnn_attn', 'neural_uniform_nlos/mask_aware_cnn'],
-              2: ['neural_corr_rho0.9/cnn-gru', 'neural_corr_rho0.9/cnn_attn-mask_aware_cnn']}
+    # validation-stopping rerun (valstop_2026_12); each file holds all four models
+    neural = {0: ['../valstop_2026_12/channels_uniform'],
+              2: ['../valstop_2026_12/rho0.9_uniform']}
     pts = {}
     for pos, rels in neural.items():
         vals = []
