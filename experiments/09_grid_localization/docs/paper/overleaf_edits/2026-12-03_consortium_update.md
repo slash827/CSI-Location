@@ -16,4 +16,11 @@ Overleaf source downloaded 2026-12-03 to `docs/article_3.12.26/`. It contained n
 
 ## Not changed
 
-The mixed-propagation channel-group rerun of the neural models was still running; the sentence "The mixed-propagation data repeat the pattern" rests on the tree ensembles and the earlier runs.
+The mixed-propagation neural rerun finished later the same morning and was added in the second upload (2026-12-03, below).
+
+## Second upload, 2026-12-03 (late morning)
+
+| File | Changes |
+|---|---|
+| `5_results_consistent_gain.tex` | New paragraph "A non-learned reference" in Section V-D: geometric angle-range estimator 33.4 m (single report), 24.7 m (window average), EKF 28.2 m; XGBoost 9 to 15 m better; with a 39 m timing advance 12.1 to 12.2 m against 10.1 and 9.5 m for XGBoost (`results_of_record/classical_baseline_2026_12`) |
+| `7_results_mechanism.tex` | Mixed propagation, neural models with validation stopping: RSS history 0.3 to 0.4 m, full window 2.7 to 3.2 m (`results_of_record/valstop_2026_12/channels_mixed`) |

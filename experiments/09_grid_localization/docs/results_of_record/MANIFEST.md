@@ -318,7 +318,7 @@ Source: `results/notebook_experiments/multi_user_poc/history_mechanism_deep_*val
 - `rho0.9_uniform/`: 4° error with lag-1 correlation 0.9 (`--aoa-noise-corr 0.9`). Full-history gain 0.45 to 0.91 m (2.3 to 4.6 %); the mask-aware interval spans zero.
 - `exact_aoa_uniform/`: `--aoa-noise-std 0 --aoa-quant-step 1e-6`. h = 0 error 1.99 to 3.33 m; history gain -0.71 to -1.11 m (all intervals clear zero).
 
-These replace `followup_2026_10/neural_uniform_nlos`, `neural_corr_rho0.9` and `neural_exact_aoa` in Section VI and in Figure `fig_aoa_error_model` (panel b neural points, via `figure_scripts/make_figures_followup.py`). The mixed-propagation channel-group rerun was still running when the report was updated.
+These replace `followup_2026_10/neural_uniform_nlos`, `neural_corr_rho0.9` and `neural_exact_aoa` in Section VI and in Figure `fig_aoa_error_model` (panel b neural points, via `figure_scripts/make_figures_followup.py`). - `channels_mixed/`: mixed propagation (`sim_data_300users_mixed_2026-09-18_20-25-01`), conditions snap, rss_hist, full. Multi-antenna gain over snap: rss_hist 0.26 to 0.36 m (all intervals clear zero), full 2.73 to 3.20 m.
 
 ## classical_baseline_2026_12 — non-learned geometric and Kalman baselines (2026-12-03)
 
