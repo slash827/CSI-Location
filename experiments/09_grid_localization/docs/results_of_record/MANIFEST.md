@@ -401,6 +401,19 @@ Single-antenna intervals span zero except mixed XGBoost 1.61 ± 0.27 and RF 1.98
 
 All 20 splits positive. The snap and full conditions reproduce the leakage_checks values (18.74 / 15.59 and 17.48 / 14.74). With a TA error the channel history gains more than with the error-free TA, so the error-free TA was the favourable case for the single report.
 
+`neural_ta39_err30x10_{uniform,mixed}/`: protocol 2 with the same TA error, `seed_repeats_all_models.py --models gru cnn cnn_attn knn xgboost random_forest --val-frac 0.1 --ta-step 39.04 --ta-nlos-excess 30 --ta-jitter 10`, five seeds (source `seed_repeats_all_models_2026-12-04_17-53-13_valstop_ta39_taerr30x10j` and `_19-00-01_…`). Multi-antenna h = 0 error and gain h = 0 → h = 5, 95 % t interval (error-free protocol 2 gain in brackets):
+
+| Model | Uniform h = 0 | Uniform gain | Mixed h = 0 | Mixed gain |
+|---|---|---|---|---|
+| GRU | 16.06 | 5.37 ± 0.59, 33.4 % (17.8 %) | 12.55 | 3.80 ± 0.55, 30.3 % (17.8 %) |
+| 1D-CNN | 16.23 | 4.88 ± 0.46, 30.0 % (21.4 %) | 13.19 | 3.90 ± 0.46, 29.5 % (22.2 %) |
+| 1D-CNN + attention | 16.38 | 5.11 ± 0.66, 31.2 % (20.4 %) | 13.70 | 4.34 ± 0.29, 31.7 % (24.3 %) |
+| k-NN | 19.58 | 3.44 ± 0.38, 17.6 % (4.7 %) | 15.05 | 1.95 ± 0.47, 12.9 % (4.7 %) |
+| XGBoost | 15.20 | 4.64 ± 0.62, 30.5 % (16.0 %) | 11.90 | 3.09 ± 0.12, 25.9 % (15.9 %) |
+| Random Forest | 15.36 | 4.38 ± 0.29, 28.5 % (16.3 %) | 11.86 | 2.92 ± 0.13, 24.6 % (16.1 %) |
+
+Single-antenna gains (h = 0 error 25.7 to 41.8 m): intervals clear of zero for XGBoost 3.03 ± 1.85 / 3.46 ± 1.10, RF 2.58 ± 0.54 / 3.37 ± 0.44, attention 2.91 ± 1.65 / 2.00 ± 1.86 and, under mixed propagation, 1D-CNN 3.08 ± 1.73 m; the rest span zero. The TA error is independent per report, so history averages it as it averages an independent angle error; this is the optimistic case for history.
+
 ## estimated_aoa_2026_12 — channel-estimated uplink angle (2026-12-04)
 
 Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_aoaest_*` of 2026-12-03 (local, gitignored); estimates in `<dataset>/aoa_est_8x4/` and `aoa_est_8x4_c2/`. `src/matlab/runners/run_bs_aoa_from_dataset.m` replaces the angle of the existing macro-cell datasets (RSS, SINR, trajectories and devices unchanged): every user's walk is cut into chunks of 5 snapshots (20 m; `_c2`: 2 snapshots, 8 m), each a short QuaDRiGa track toward a BS carrying one 8x4 `3gpp-3d` panel at boresight −135° (the grid lies within ±45°); 300 chunks per layout share its spatially consistent maps. `estimate_bs_aoa.m`: complex Gaussian noise for a 23 dBm UE and a 5 dB BS noise figure over the full bandwidth, strongest panel, Bartlett beam scan on 32 subcarriers (4° grid, refined to 0.5°). `aoa_error_stats.json` holds the error statistics: azimuth absolute error median / p90 uniform NLOS 17.8° / 47.7°, mixed 1.5° / 40.6°; elevation median 2.1° / 0.2°; uplink SNR median 15.5 / 31.4 dB; azimuth error correlation at lag 1 / lag 4 (16 m) uniform 0.49 / 0.43 (c2: 0.50 / 0.45), mixed 0.44 / 0.30.
