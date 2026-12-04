@@ -113,10 +113,12 @@ def aoa_error_model():
         v = [gain(d, m, 'full') for d in runs]
         b.errorbar(xs, [t[0] for t in v], yerr=[t[1] for t in v], color=col, linewidth=1.1, marker='o',
                    markersize=3.5, capsize=1.8, elinewidth=0.7, label=name, zorder=3)
-    # neural models: mean of the four families at the report's setting (rho = 0) and at rho = 0.9
+    # neural models: mean of the four families at every rho (0, 0.5, 0.9, 0.99)
     # validation-stopping rerun (valstop_2026_12); each file holds all four models
     neural = {0: ['../valstop_2026_12/channels_uniform'],
-              2: ['../valstop_2026_12/rho0.9_uniform']}
+              1: ['../valstop_2026_12/rho0.5_uniform'],
+              2: ['../valstop_2026_12/rho0.9_uniform'],
+              3: ['../valstop_2026_12/rho0.99_uniform']}
     pts = {}
     for pos, rels in neural.items():
         vals = []
@@ -125,8 +127,9 @@ def aoa_error_model():
             vals += [d['summary'][m]['full']['multi']['gain_vs_snap']['gain_mean_m'] for m in d['meta']['models']]
         assert len(vals) == 4, rels
         pts[pos] = (np.mean(vals), min(vals), max(vals))
-    b.vlines(list(pts), [p[1] for p in pts.values()], [p[2] for p in pts.values()], color=AQUA, linewidth=1.0, zorder=3)
-    b.plot(list(pts), [p[0] for p in pts.values()], 's', color=AQUA, markersize=3.8, zorder=4,
+    nx = [x + 0.1 for x in pts]  # small offset so the markers do not hide the tree error bars
+    b.vlines(nx, [p[1] for p in pts.values()], [p[2] for p in pts.values()], color=AQUA, linewidth=1.0, zorder=3)
+    b.plot(nx, [p[0] for p in pts.values()], 's', color=AQUA, markersize=3.8, zorder=4,
            label='Neural models\n(mean and range of 4)')
     b.axhline(0, color=MUTED, linewidth=0.6, zorder=2)
     b.set_xticks(xs)

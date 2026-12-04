@@ -37,6 +37,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import model_zoo as Z
 from model_zoo import PROJECT_ROOT, log
+from history_mechanism_followup import ta_measured
 
 from pipelines.multi_user_pipeline_regression import _read_bs_position_3d
 from pipelines.multi_user_200_pipeline import make_unseen_user_split
@@ -117,6 +118,11 @@ def main():
     ap.add_argument('--ta-step', type=float, default=0.0,
                     help='add a synthetic timing-advance channel: true 2D range quantized to this '
                          'step in metres (39.04 = NR at 30 kHz SCS); 0 = off')
+    ap.add_argument('--ta-nlos-excess', type=float, default=0.0,
+                    help='mean NLOS excess range in metres added to the TA before quantization, '
+                         'exponential, NLOS reports only (all reports if the data has no LOS flag); 0 = none')
+    ap.add_argument('--ta-jitter', type=float, default=0.0,
+                    help='standard deviation in metres of Gaussian TA range jitter, every report; 0 = none')
     ap.add_argument('--aoa-source', choices=['geometric', 'est_multi', 'est_all'], default='geometric',
                     help='geometric angle + noise (default), or the channel-estimated uplink angle from '
                          'run_bs_aoa_from_dataset.m for multi-antenna devices only (est_multi) or all (est_all)')
@@ -125,6 +131,8 @@ def main():
     args = ap.parse_args()
 
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
+    if args.ta_nlos_excess or args.ta_jitter:
+        args.tag = (args.tag + '_' if args.tag else '') + f'taerr{args.ta_nlos_excess:g}x{args.ta_jitter:g}j'
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
                / f'seed_repeats_all_models_{run_ts}{"_" + args.tag if args.tag else ""}')
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -149,7 +157,12 @@ def main():
                                          aoa_est_subdir=args.aoa_est_subdir)
         if args.ta_step > 0:
             r = np.hypot(df['x_pos'] - bs_pos[0], df['y_pos'] - bs_pos[1])
-            df['ta'] = ((np.floor(r / args.ta_step) + 0.5) * args.ta_step).astype(np.float32)
+            if 'is_los' in df.columns and df['is_los'].notna().all():
+                nlos = ~df['is_los'].astype(bool).values
+            else:  # no LOS flag: uniform NLOS data
+                nlos = np.ones(len(df), bool)
+            df['ta'] = ta_measured(r.values, nlos, np.random.default_rng([seed, 7777]), args.ta_step,
+                                   args.ta_nlos_excess, args.ta_jitter)
         df, _, test_uids = make_unseen_user_split(df, Z.TRAIN_RATIO, seed)
         df_tr, df_te = df[df.split == 'train'], df[df.split == 'test']
         log('=' * 84)
@@ -168,6 +181,7 @@ def main():
         log(f'  seed {seed} complete in {time.time() - t_seed:.0f}s')
 
     results = {'meta': {'dataset': str(data_dir), 'seeds': args.seeds, 'ta_step_m': args.ta_step,
+                        'ta_nlos_excess_m': args.ta_nlos_excess, 'ta_jitter_m': args.ta_jitter,
                         'aoa_source': args.aoa_source, 'aoa_est_subdir': args.aoa_est_subdir,
                         'depths': args.depths, 'models': args.models,
                         'epochs': args.epochs, 'device': str(device),

@@ -155,6 +155,23 @@ def ta_of(range_m, step=None):
     return ((np.floor(range_m / step) + 0.5) * step).astype(np.float32)
 
 
+def ta_measured(range_m, nlos, rng, step=None, nlos_excess_m=0.0, jitter_m=0.0):
+    """TA with a measurement error, quantized like ta_of (added 2026-12-04).
+
+    Before quantization the one-way range gets (a) an NLOS excess, exponential with mean
+    `nlos_excess_m`, on the reports flagged in `nlos` only (the first path arrives late when
+    the direct path is blocked), and (b) Gaussian jitter with standard deviation `jitter_m`
+    on every report. Both are drawn independently per report. The result is clipped at zero.
+    With both set to zero this equals ta_of.
+    """
+    r = np.asarray(range_m, dtype=np.float64).copy()
+    if nlos_excess_m > 0:
+        r += np.where(np.asarray(nlos, bool), rng.exponential(nlos_excess_m, r.shape), 0.0)
+    if jitter_m > 0:
+        r += rng.normal(0.0, jitter_m, r.shape)
+    return ta_of(np.maximum(r, 0.0), step)
+
+
 def build_condition(cond, X, h, seed, tag, los=None, ta=None):
     """Feature matrix for one condition. `tag` keeps train/test shuffles independent."""
     if cond in TA_CONDITIONS:
@@ -388,6 +405,11 @@ def main():
     ap.add_argument('--history', type=int, default=5)
     ap.add_argument('--ta-step', type=float, default=None,
                     help='TA range step in metres for the *_ta conditions (default 39.04, NR at 30 kHz SCS)')
+    ap.add_argument('--ta-nlos-excess', type=float, default=0.0,
+                    help='mean NLOS excess range in metres added to the TA before quantization, '
+                         'exponential, NLOS reports only (all reports if the data has no LOS flag); 0 = none')
+    ap.add_argument('--ta-jitter', type=float, default=0.0,
+                    help='standard deviation in metres of Gaussian TA range jitter, every report; 0 = none')
     ap.add_argument('--single-ant-ratio', type=float, default=0.15)
     ap.add_argument('--b6', action='store_true', help='blocked line-of-sight corridor dataset')
     ap.add_argument('--aoa-source', choices=['geometric', 'est_multi', 'est_all'], default='geometric',
@@ -441,6 +463,8 @@ def main():
         aoa_tag += 'noint_'
     if args.ta_step:
         aoa_tag += f'ta{args.ta_step:g}_'
+    if args.ta_nlos_excess or args.ta_jitter:
+        aoa_tag += f'taerr{args.ta_nlos_excess:g}x{args.ta_jitter:g}j_'
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
                / f'history_mechanism_followup_{aoa_tag}{data_dir.name}_{run_ts}')
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -482,8 +506,15 @@ def main():
         ts, tm = tr.targ_std, tr.targ_mean
         true = Y_te * ts + tm
         rng_m = np.linalg.norm(true, axis=1)
-        ta_tr = ta_of(np.linalg.norm(Y_tr * ts + tm, axis=1), args.ta_step)
-        ta_te = ta_of(rng_m, args.ta_step)
+        if 'is_los' in df.columns and df['is_los'].notna().all():
+            nlos_tr = ~aligned_values(df_tr, 'is_los', h, uid_tr).astype(bool)
+            nlos_te = ~aligned_values(df_te, 'is_los', h, uid_te).astype(bool)
+        else:  # no LOS flag: uniform NLOS data
+            nlos_tr, nlos_te = np.ones(len(Y_tr), bool), np.ones(len(Y_te), bool)
+        ta_rng = np.random.default_rng([seed, 7777])
+        ta_tr = ta_measured(np.linalg.norm(Y_tr * ts + tm, axis=1), nlos_tr, ta_rng, args.ta_step,
+                            args.ta_nlos_excess, args.ta_jitter)
+        ta_te = ta_measured(rng_m, nlos_te, ta_rng, args.ta_step, args.ta_nlos_excess, args.ta_jitter)
 
         # strata: named boolean masks over the test samples
         strata = {'all': np.ones(len(true), bool)}
@@ -601,6 +632,7 @@ def main():
                  'single_ant_ratio': args.single_ant_ratio, 'has_real_los': has_los,
                  'aoa_noise_std_deg': args.aoa_noise_std, 'aoa_quant_step_deg': args.aoa_quant_step,
                  'aoa_noise_lag1_corr': args.aoa_noise_corr, 'aoa_source': args.aoa_source, 'aoa_est_subdir': args.aoa_est_subdir,
+                 'ta_step_m': args.ta_step, 'ta_nlos_excess_m': args.ta_nlos_excess, 'ta_jitter_m': args.ta_jitter,
                  'interference': 'removed (SINR recomputed as SNR)' if args.no_interference else 'as simulated',
                  'interval': 'Student-t 95% over seed-paired differences',
                  'regions': [{'name': n, 'label': s, 'centre': list(c)} for n, s, c in VORONOI],
