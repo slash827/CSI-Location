@@ -75,6 +75,27 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
 \end{minipage}\par\medskip
 % src: figure_scripts/python/make_figures.py history_by_group(); history_sweep_all_models_summary.json
 
+% src: results_of_record/valstop_2026_12/depths_{uniform,mixed} (seed_repeats_all_models.py --models gru cnn --depths 0 5 10 20 --val-frac 0.1; five splits; multi-antenna, seed-paired Student-t; MANIFEST "valstop_2026_12 additions: history depth")
+The curves of Figure~\ref{fig:history-by-group} come from one split, and its neural models stopped training on the test users. Table~\ref{tab:supp-depth-valstop} repeats the depth sweep for the GRU and the 1D-CNN over five splits with stopping on held-out training users. The GRU keeps gaining up to $20$ reports, while the 1D-CNN gains most at five to ten reports and less at twenty.
+
+\par\medskip\noindent\begin{minipage}{\textwidth}
+  \centering
+  \captionof{table}{Macro cell, multi-antenna devices, training stopped on held-out training users: error at $h=0$ and its reduction at $h=5$, $10$, and $20$~(m). Seed-paired means with \SI{95}{\percent} Student-$t$ intervals over five user splits.}
+  \label{tab:supp-depth-valstop}
+  \small
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Propagation & Model & $h=0$ & $h=5$ & $h=10$ & $h=20$ \\
+    \midrule
+    Uniform NLOS & GRU    & $19.6$ & $3.62 \pm 0.94$ & $4.05 \pm 1.38$ & $4.38 \pm 1.29$ \\
+                 & 1D-CNN & $19.6$ & $3.77 \pm 1.19$ & $3.43 \pm 1.06$ & $1.97 \pm 0.88$ \\
+    \midrule
+    Mixed        & GRU    & $18.4$ & $3.76 \pm 1.12$ & $4.23 \pm 1.37$ & $4.20 \pm 0.93$ \\
+                 & 1D-CNN & $18.5$ & $3.66 \pm 0.91$ & $3.85 \pm 0.97$ & $2.52 \pm 0.53$ \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}\par\medskip
+
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
   \captionof{table}{Macro cell, uniform NLOS: error at $h=0$ and seed-paired gain from $h=0$ to $h=5$ per model and device group, with \SI{95}{\percent} Student-$t$ intervals, and cost of one run.}
