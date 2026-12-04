@@ -297,6 +297,21 @@ Separate against shared environment, all classes in training, h = 5, no offset; 
 
 With separate realizations and uniform NLOS, history gives no gain for either model. With one shared environment, it gives 5–10 m for multi-antenna users. For single-antenna users, only the GRU with both representations has an interval clear of zero. `shared_uniform_class_gru_h20` (trained on phones, h = 20, no offset) gives on unseen classes: IoT levels 26.1, differences 23.8, both 22.5 m; vehicle 25.2, 21.0, 22.7 m. At a 20 dB offset, levels rise to 35.2 (IoT) and 39.2 m (vehicle), while differences stay unchanged.
 
+`shared_class_xgbbig_h20`, `shared_uniform_class_xgbbig_h20` (added 2026-12-04): `device_generalization.py --class-split --train-classes flagship midtier --h 20 --models xgboost_big` (400 trees, depth 8, lr 0.05), first mixed and uniform-NLOS shared environments, five splits. Mean error (m), offset 0 dB (20 dB in brackets), snap / levels / differences / both:
+
+| Environment | Class | Snap | Levels | Differences | Both |
+|---|---|---|---|---|---|
+| Mixed (1) | flagship (trained) | 29.9 | 22.6 (32.2) | 24.5 (24.5) | 21.8 (30.6) |
+| Mixed (1) | mid-tier (trained) | 30.8 | 23.0 (34.3) | 25.0 (25.0) | 21.6 (31.9) |
+| Mixed (1) | IoT (unseen) | 34.1 | 30.2 (39.0) | 25.1 (25.1) | 27.6 (34.2) |
+| Mixed (1) | vehicle (unseen) | 32.8 | 30.4 (35.5) | 24.6 (24.6) | 27.9 (33.8) |
+| Uniform NLOS | flagship (trained) | 33.5 | 23.1 (32.5) | 26.7 (26.7) | 22.4 (29.0) |
+| Uniform NLOS | mid-tier (trained) | 34.8 | 24.2 (34.3) | 27.3 (27.3) | 22.7 (30.1) |
+| Uniform NLOS | IoT (unseen) | 33.1 | 27.9 (33.9) | 27.8 (27.8) | 26.0 (29.2) |
+| Uniform NLOS | vehicle (unseen) | 35.7 | 27.3 (37.0) | 27.2 (27.2) | 25.1 (32.8) |
+
+With the differences the larger ensemble also locates the unseen classes as accurately as the trained phones, unchanged by the offset, but 4 to 6 m less accurately than the GRU (Table IX: mixed 20.2 / 18.4, uniform 23.8 / 21.0 m).
+
 Known issue: in the `_class_aoa` arms the IoT group (single antenna, AoA masked to zero) has errors above the constant guess, because no training user has masked AoA (fixed by the `_aoa_drop` arms).
 
 ## valstop_2026_11 — macro-cell neural models with validation stopping (2026-11-30)
@@ -374,6 +389,17 @@ Protocol 2, multi-antenna, h = 0 error and seed-paired gain h = 0 → h = 5 (fiv
 | Random Forest | 10.30 | 1.68 ± 0.20 (16.3 %) | 9.96 | 1.61 ± 0.13 (16.1 %) |
 
 Single-antenna intervals span zero except mixed XGBoost 1.61 ± 0.27 and RF 1.98 ± 0.54 m. The difference between the protocols (XGBoost 0.6 against 1.65 m) is the TA history: protocol 2 sees when the range crosses a TA bin.
+
+### ta_2026_12 additions: TA with a measurement error (2026-12-04)
+
+`ta39_err30x10_{uniform,mixed}/`: protocol 1, h = 5, 20 seeds, XGBoost and RF, conditions snap, full, snap_ta, full_ta, `--ta-step 39.04 --ta-nlos-excess 30 --ta-jitter 10` (source `history_mechanism_followup_ta39.04_taerr30x10j_*_2026-12-04_17-53-13` and `_18-16-34`). Before quantization the range gets an NLOS excess, exponential with mean 30 m (about 100 ns, the order of the UMi NLOS delay spread), on NLOS reports only (every report under uniform NLOS, the real LOS flag under mixed), and Gaussian jitter with sigma 10 m on every report, both independent per report and applied to training and test users. Multi-antenna, channel-history gain full_ta - snap_ta, 95 % t interval:
+
+| Model | Uniform h = 0 (error-free TA) | Uniform gain (error-free) | Mixed h = 0 (error-free) | Mixed gain (error-free) |
+|---|---|---|---|---|
+| XGBoost | 15.08 (10.11) | 1.77 ± 0.10, 11.8 % (0.60) | 11.79 (9.91) | 0.93 ± 0.03, 7.9 % (0.61) |
+| RF | 15.27 (10.21) | 1.28 ± 0.07, 8.4 % (−0.03) | 11.73 (9.87) | 0.38 ± 0.06, 3.3 % (0.07) |
+
+All 20 splits positive. The snap and full conditions reproduce the leakage_checks values (18.74 / 15.59 and 17.48 / 14.74). With a TA error the channel history gains more than with the error-free TA, so the error-free TA was the favourable case for the single report.
 
 ## estimated_aoa_2026_12 — channel-estimated uplink angle (2026-12-04)
 
