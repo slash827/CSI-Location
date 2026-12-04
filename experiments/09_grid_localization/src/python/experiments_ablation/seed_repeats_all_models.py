@@ -117,6 +117,11 @@ def main():
     ap.add_argument('--ta-step', type=float, default=0.0,
                     help='add a synthetic timing-advance channel: true 2D range quantized to this '
                          'step in metres (39.04 = NR at 30 kHz SCS); 0 = off')
+    ap.add_argument('--aoa-source', choices=['geometric', 'est_multi', 'est_all'], default='geometric',
+                    help='geometric angle + noise (default), or the channel-estimated uplink angle from '
+                         'run_bs_aoa_from_dataset.m for multi-antenna devices only (est_multi) or all (est_all)')
+    ap.add_argument('--aoa-est-subdir', default='aoa_est_8x4',
+                    help='folder of the estimated angle inside the dataset (default aoa_est_8x4)')
     args = ap.parse_args()
 
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
@@ -139,7 +144,9 @@ def main():
     for seed in args.seeds:
         t_seed = time.time()
         df, _, _ = load_and_prepare_data(data_dir, bs_pos, seed=seed,
-                                         single_ant_ratio=args.single_ant_ratio)
+                                         single_ant_ratio=args.single_ant_ratio,
+                                         aoa_source=args.aoa_source,
+                                         aoa_est_subdir=args.aoa_est_subdir)
         if args.ta_step > 0:
             r = np.hypot(df['x_pos'] - bs_pos[0], df['y_pos'] - bs_pos[1])
             df['ta'] = ((np.floor(r / args.ta_step) + 0.5) * args.ta_step).astype(np.float32)
@@ -161,6 +168,7 @@ def main():
         log(f'  seed {seed} complete in {time.time() - t_seed:.0f}s')
 
     results = {'meta': {'dataset': str(data_dir), 'seeds': args.seeds, 'ta_step_m': args.ta_step,
+                        'aoa_source': args.aoa_source, 'aoa_est_subdir': args.aoa_est_subdir,
                         'depths': args.depths, 'models': args.models,
                         'epochs': args.epochs, 'device': str(device),
                         'val_frac': args.val_frac,

@@ -393,3 +393,36 @@ Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_
 | est_all mixed | RF | 8.53 | −0.08 ± 0.06 | 1.32 ± 0.09 | 1.21 ± 0.08 |
 
 `est_all` uniform and `est_all_c2` uniform match `est_multi` within 0.1 m. With `est_all` under mixed propagation, single-antenna devices go from 30.6 m (no angle) to 11.3 m (XGBoost) and gain 1.78 ± 0.21 m from history. For comparison, the noise-model angle (4° independent + 5° codebook) gives h = 0 18.74 m (uniform) and 17.48 m (mixed), with full-history gains of 3.15 and 2.75 m.
+
+### estimated_aoa_2026_12 additions (2026-12-04)
+
+`est_multi_ta39_{uniform,mixed}`: `history_mechanism_followup.py --aoa-source est_multi --ta-step 39.04`, 20 seeds, h = 5 (source `history_mechanism_followup_aoaest_multi_*_2026-12-04_01-15-16` and `_01-45-54`). TA on the current report only (protocol 1), so the gain is channel history alone. Multi-antenna, seed-paired Student-t 95 %:
+
+| Run | Model | h = 0, no TA | gain, no TA | h = 0, TA | gain, TA (splits > 0) | gain, TA, clean |
+|---|---|---|---|---|---|---|
+| uniform | XGBoost | 33.47 | 0.21 ± 0.15 | 26.08 | 0.03 ± 0.14 (12/20) | 0.16 ± 0.10 |
+| uniform | RF | 33.32 | 0.41 ± 0.13 | 25.78 | −1.02 ± 0.16 (0/20) | −0.10 ± 0.14 |
+| mixed | XGBoost | 10.43 | 1.35 ± 0.08 | 8.22 | 0.61 ± 0.05 (20/20) | 0.62 ± 0.07 |
+| mixed | RF | 8.72 | 1.12 ± 0.08 | 6.70 | 0.28 ± 0.08 (20/20) | 0.68 ± 0.06 |
+
+`neural_est_multi[_ta39]_{uniform,mixed}`: `seed_repeats_all_models.py --aoa-source est_multi [--ta-step 39.04] --val-frac 0.1`, five seeds, h = 0 against h = 5 (protocol 2: TA, when present, is a per-report channel in the window). Source `seed_repeats_all_models_2026-12-04_{01-13-50,02-15-17}_valstop_aoaest_multi` and `_{03-11-29,03-33-16}_valstop_aoaest_multi_ta39`. Multi-antenna h = 0 error (m) and gain (m, % of h = 0); the log prints the all-device gain instead:
+
+| Model | uniform h = 0 | uniform gain | mixed h = 0 | mixed gain | uniform+TA h = 0 | uniform+TA gain | mixed+TA h = 0 | mixed+TA gain |
+|---|---|---|---|---|---|---|---|---|
+| GRU | 33.70 | −0.39 ± 0.67 | 9.35 | 2.07 ± 0.46 (22 %) | 25.79 | −0.13 ± 1.16 | 7.25 | 1.26 ± 0.21 (17 %) |
+| CNN | 33.44 | −0.45 ± 1.26 | 10.70 | 2.68 ± 0.54 (25 %) | 26.38 | 0.26 ± 1.12 | 8.80 | 1.78 ± 0.57 (20 %) |
+| Attention | 33.40 | −0.48 ± 1.43 | 11.42 | 3.45 ± 0.49 (30 %) | 26.28 | 0.70 ± 0.69 | 9.58 | 2.75 ± 0.37 (29 %) |
+| k-NN | 40.14 | 1.20 ± 0.48 | 14.29 | −0.80 ± 0.18 | 31.24 | 0.04 ± 0.95 | 11.72 | −1.11 ± 0.42 |
+| XGBoost | 33.39 | 0.22 ± 0.31 | 10.14 | 1.23 ± 0.17 (12 %) | 26.22 | 0.90 ± 0.14 (3 %) | 8.07 | 0.72 ± 0.14 (9 %) |
+| RF | 33.16 | 0.29 ± 0.56 | 8.59 | 1.04 ± 0.15 (12 %) | 25.76 | 0.74 ± 0.36 (3 %) | 6.58 | 0.65 ± 0.14 (10 %) |
+
+### valstop_2026_12 additions: history depth (2026-12-04)
+
+`depths_{uniform,mixed}`: `seed_repeats_all_models.py --models gru cnn --depths 0 5 10 20 --val-frac 0.1`, five seeds, noise-model angle (source `seed_repeats_all_models_2026-12-03_22-55-32_valstop_depths` and `_23-59-17_valstop_depths`). Replaces the fixed-epoch depth curves of Appendix C. Multi-antenna gain over h = 0 (m):
+
+| Run | Model | h = 0 | h = 5 | h = 10 | h = 20 |
+|---|---|---|---|---|---|
+| uniform | GRU | 19.63 | 3.62 ± 0.94 | 4.05 ± 1.38 | 4.38 ± 1.29 |
+| uniform | CNN | 19.60 | 3.77 ± 1.19 | 3.43 ± 1.06 | 1.97 ± 0.88 |
+| mixed | GRU | 18.36 | 3.76 ± 1.12 | 4.23 ± 1.37 | 4.20 ± 0.93 |
+| mixed | CNN | 18.51 | 3.66 ± 0.91 | 3.85 ± 0.97 | 2.52 ± 0.53 |
