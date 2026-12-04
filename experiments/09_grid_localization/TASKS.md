@@ -11,7 +11,7 @@ Status as of 2026-12-04. The tracker for January to March 2026 (phases 1 to 6) i
 - [x] Channel-estimated uplink angle: 8x4 panel, Bartlett beam scan on the noisy uplink (`src/matlab/runners/run_bs_aoa_from_dataset.m`); trees, neural models, with and without TA, 20 m and 8 m chunks (`estimated_aoa_2026_12`). Report Sections IV-D and VIII-E.
 - [x] Neural models with validation stopping: Section VI channel groups, correlated angle error (rho 0.5 / 0.9 / 0.99), exact angle, extra splits, depth sweep (`valstop_2026_12`). Report Section VII, Appendix C table `tab:supp-depth-valstop`.
 - [x] Abstract, contributions, discussion and conclusion updated (commit `7b7dc09`).
-- [ ] Upload round 1 to Overleaf (10 files, list in `overleaf_edits/2026-12-04_biu_round1.md`), compile, check the PDF.
+- [x] Upload round 1 to Overleaf (10 files, list in `overleaf_edits/2026-12-04_biu_round1.md`), compile, check the PDF (2026-12-04: Overleaf source identical to the repository, snapshot `docs/_local/overleaf/article_4.12.26b`; 37 pages, no `??`, no `\pending`). The abstract is not compiled (`% \input{0_abstract}` in `main.tex`), so its new sentence is not in the PDF.
 - [ ] Author review: Section V-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VIII-E; length of the new abstract sentence.
 - [ ] 2026-12-05: figures, unused `figures/fig_blocked_by_width.pdf` (no longer referenced; archive it).
 - [ ] 2026-12-06: full PDF check (numbers against `results_of_record`, no `??`, no `\pending`), independent review round 3, final upload.
