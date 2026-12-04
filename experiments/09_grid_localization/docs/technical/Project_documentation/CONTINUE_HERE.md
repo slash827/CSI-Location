@@ -616,7 +616,7 @@ paths at all.
 | :--- | :--- | :--- |
 | `src/python/utils/environment_viz.py:276` | writes to a `.gemini/antigravity-ide/brain/…` path from a long-dead IDE session | fails only if that one function is called; the figure it makes is already committed |
 | `src/python/utils/parse_terminal_output.py:103,110` | references user `gilad.battat` and a `GitHub_Personal` checkout — a *different* machine again | standalone dev utility, unused by any pipeline |
-| `answers/extract_bs_parameters.m:8` | `exp11_2025-11-15…` results dir | one-off script from the exp11 era |
+| `docs/legacy/root_strays_2026-12/answers/extract_bs_parameters.m:8` | `exp11_2025-11-15…` results dir | one-off script from the exp11 era |
 | `ml_training/experiments/neural_networks/debugging/*.py` | four scripts pointing at `exp11`/`exp10` dataset dirs | superseded debugging scripts |
 | Various `docs/**/*.md` | `file:///d:/gilad/…` links and `cd D:\gilad\…` snippets | cosmetic; links stop resolving, prose still correct |
 
