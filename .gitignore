@@ -61,11 +61,15 @@ experiments/09_grid_localization/docs/Personal/
 **/*meeting*.txt
 **/*meeting*.docx
 
-# Overleaf snapshots, Overleaf logs and compiled report PDFs kept for local reference
-experiments/09_grid_localization/docs/article_*/
+# Local-only paper material: Overleaf snapshots (_local/overleaf/article_<date>/),
+# upload staging (_local/uploads/upload_<date>/), compiled PDFs and Overleaf logs.
+# Never tracked. The safety nets below also catch such folders created elsewhere.
+experiments/09_grid_localization/docs/_local/
+**/article_[0-9]*/
+**/upload_[0-9]*/
+**/Transition_History*.zip
 experiments/09_grid_localization/data/logs_from_overleaf*.txt
-experiments/09_grid_localization/docs/Transition_History.pdf
-experiments/09_grid_localization/docs/Channel_History_for_Single-BS_5G_Localization.pdf
+experiments/09_grid_localization/docs/*.pdf
 
 # MATLAB batch logs from figure scripts
 experiments/09_grid_localization/docs/paper/Transition_History/figure_scripts/matlab_*.log

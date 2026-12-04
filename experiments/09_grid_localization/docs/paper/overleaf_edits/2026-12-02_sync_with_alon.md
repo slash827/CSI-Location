@@ -1,6 +1,6 @@
 # 2026-12-02: sync with Alon's Overleaf edits
 
-Alon edited the report on Overleaf between 2026-11-28 and 2026-12-02 without updating the repository. The Overleaf source of 2026-12-02 (`docs/article_2.12.26/`, gitignored) was merged three-way with the repository: base = the 2026-11-28 upload (commit a88d68b), one side = Overleaf, other side = the repository (commits 5993b6f and af5b28d). The 2026-11-29 and 2026-11-30 upload sets had not reached Overleaf.
+Alon edited the report on Overleaf between 2026-11-28 and 2026-12-02 without updating the repository. The Overleaf source of 2026-12-02 (`docs/_local/overleaf/article_2.12.26/`, gitignored) was merged three-way with the repository: base = the 2026-11-28 upload (commit a88d68b), one side = Overleaf, other side = the repository (commits 5993b6f and af5b28d). The 2026-11-29 and 2026-11-30 upload sets had not reached Overleaf.
 
 ## Alon's edits (kept as written)
 

@@ -1,6 +1,6 @@
 # Overleaf update, 2026-12-03 (consortium version)
 
-Overleaf source downloaded 2026-12-03 to `docs/article_3.12.26/`. It contained no new edits from Alon: the seven files that differed from the repository were exactly in their state at commit e4cd5f8. The second-round review fixes (commit 301d228) had never been uploaded; only `12_limitations.tex` had. The repository is therefore a superset of Overleaf, and every file listed below can be uploaded as it is.
+Overleaf source downloaded 2026-12-03 to `docs/_local/overleaf/article_3.12.26/`. It contained no new edits from Alon: the seven files that differed from the repository were exactly in their state at commit e4cd5f8. The second-round review fixes (commit 301d228) had never been uploaded; only `12_limitations.tex` had. The repository is therefore a superset of Overleaf, and every file listed below can be uploaded as it is.
 
 ## Files to upload
 

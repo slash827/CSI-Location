@@ -1,6 +1,6 @@
 # Overleaf edits of 2026-11-28: device section, Discussion fix, first trims
 
-Base: the Overleaf source downloaded on 2026-11-28 (`docs/article_28.11.26/Transition_History`), which was
+Base: the Overleaf source downloaded on 2026-11-28 (`docs/_local/overleaf/article_28.11.26/Transition_History`), which was
 identical to the local copy in `docs/paper/Transition_History`. All edits below are in the local copy.
 Nothing was deleted outright: cut text is kept as a `% CUT 2026-11-28` comment in the same file, and moved
 figures carry a `% MOVED 2026-11-28` note, so every change can be undone in place.
