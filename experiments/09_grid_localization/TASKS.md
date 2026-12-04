@@ -12,6 +12,9 @@ Status as of 2026-12-04. The tracker for January to March 2026 (phases 1 to 6) i
 - [x] Neural models with validation stopping: Section VI channel groups, correlated angle error (rho 0.5 / 0.9 / 0.99), exact angle, extra splits, depth sweep (`valstop_2026_12`). Report Section VII, Appendix C table `tab:supp-depth-valstop`.
 - [x] Abstract, contributions, discussion and conclusion updated (commit `7b7dc09`).
 - [x] Upload round 1 to Overleaf (10 files, list in `overleaf_edits/2026-12-04_biu_round1.md`), compile, check the PDF (2026-12-04: Overleaf source identical to the repository, snapshot `docs/_local/overleaf/article_4.12.26b`; 37 pages, no `??`, no `\pending`). The abstract is not compiled (`% \input{0_abstract}` in `main.tex`), so its new sentence is not in the PDF.
+- [x] Gemini review round 3 answered: all eight new issues fixed; TA with a measurement error (protocols 1 and 2) and larger XGBoost on unseen classes run and written in; headline qualified (independent angle error). Change log `overleaf_edits/2026-12-04_biu_round2.md`; point-by-point status in the local review file `data/independent_reviewes/round_3.md`, section 4. Commits `1b6139d`, `416480b`, `20a0f5b`.
+- [ ] Upload round 2 to Overleaf (10 `.tex` files and `figures/fig_aoa_error_model.pdf`, staged in `docs/_local/uploads/upload_4.12.26b/`), compile, check the PDF.
+- [ ] Open from round 3: AoA error-reduction ranges of the controlled grid (Section IV-B) are in `controlled_grid_2026_10/comparison_sets.csv` but in no table or figure.
 - [ ] Author review: Section V-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VIII-E; length of the new abstract sentence.
 - [ ] 2026-12-05: figures, unused `figures/fig_blocked_by_width.pdf` (no longer referenced; archive it).
 - [ ] 2026-12-06: full PDF check (numbers against `results_of_record`, no `??`, no `\pending`), independent review round 3, final upload.
