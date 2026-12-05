@@ -4,7 +4,7 @@
 \subsection{Controlled-Grid Accuracy}
 \label{app:grid-accuracy}
 
-Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of Figure~\ref{fig:grid-mae}, together with the accuracy after AoA is added, on which the comparison of BS placements in Section~\ref{subsec:gain-grid} rests. Table~\ref{tab:cg-mae-aoa} gives the corresponding mean errors.
+Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of Figure~\ref{fig:grid-mae}, together with the accuracy after AoA is added, on which the comparison of BS placements in Section~\ref{subsec:gain-grid} rests. Table~\ref{tab:cg-mae-aoa} gives the corresponding mean errors, and Table~\ref{tab:r25-depth} the errors of the $25\times25$ runs at every depth.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
@@ -40,6 +40,49 @@ Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of
   \end{tabular}
 \end{table}
 % src: docs/results_of_record/controlled_grid_2026_10/comparison_sets.csv (BASE_mae, BASE_H3_mae, BASE_A_mae, BASE_A_H3_mae; 3.0 GHz sets)
+
+\begin{table}[H]
+  \centering
+  \caption{$25\times25$ runs: mean 3D position error~(m) by history depth, per propagation setting, with and without AoA. Trees use parameters tuned at $h=3$; one run each; the mean of three GRU seeds at $h=15$ is within \SI{0.4}{\meter} of this run.}
+  \label{tab:r25-depth}
+  \small
+  \begin{tabular}{@{}lllrrrr@{}}
+    \toprule
+    Setting & AoA & Model & $h=0$ & $h=3$ & $h=7$ & $h=15$ \\
+    \midrule
+    Mixed & no & XGBoost & 29.9 & 20.5 & 19.6 & 19.1 \\
+     &  & Random Forest & 24.3 & 23.2 & 23.3 & 23.5 \\
+     &  & GRU & 28.7 & 23.0 & 19.2 & 16.7 \\
+     &  & 1D-CNN & 29.0 & 23.7 & 19.7 & 17.4 \\
+    \addlinespace
+     & yes & XGBoost & 16.2 & 11.3 & 10.9 & 10.8 \\
+     &  & Random Forest & 13.3 & 12.4 & 12.3 & 12.2 \\
+     &  & GRU & 16.7 & 11.3 & 9.5 & 8.7 \\
+     &  & 1D-CNN & 17.0 & 11.7 & 9.9 & 9.5 \\
+    \addlinespace
+    UMi LOS & no & XGBoost & 29.4 & 13.7 & 14.0 & 14.4 \\
+     &  & Random Forest & 14.5 & 17.1 & 17.9 & 18.7 \\
+     &  & GRU & 26.2 & 19.6 & 15.6 & 12.3 \\
+     &  & 1D-CNN & 28.2 & 21.3 & 16.7 & 14.2 \\
+    \addlinespace
+     & yes & XGBoost & 12.5 & 8.4 & 8.6 & 8.9 \\
+     &  & Random Forest & 8.2 & 9.4 & 9.5 & 9.6 \\
+     &  & GRU & 14.1 & 8.8 & 7.3 & 6.7 \\
+     &  & 1D-CNN & 15.1 & 9.5 & 7.9 & 8.0 \\
+    \addlinespace
+    UMi NLOS & no & XGBoost & 33.3 & 24.5 & 22.8 & 21.7 \\
+     &  & Random Forest & 29.3 & 26.6 & 26.3 & 26.0 \\
+     &  & GRU & 31.2 & 25.2 & 21.0 & 16.9 \\
+     &  & 1D-CNN & 31.6 & 26.0 & 21.5 & 17.2 \\
+    \addlinespace
+     & yes & XGBoost & 18.0 & 12.5 & 11.7 & 11.3 \\
+     &  & Random Forest & 16.0 & 13.3 & 12.8 & 12.5 \\
+     &  & GRU & 17.8 & 11.7 & 9.2 & 8.0 \\
+     &  & 1D-CNN & 18.3 & 11.7 & 10.2 & 8.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% src: docs/results_of_record/regression_25x25_2026_10/sequence_vs_trees/all_mae.csv and all_mae.md (best tree at any depth 13.7 / 8.2 / 21.7 / 11.3 / 19.1 / 10.8 m against GRU h=15, three seeds, 12.4 / 6.6 / 16.7 / 8.0 / 16.7 / 8.7 m)
 
 \subsection{Macro-Cell Error Levels}
 \label{app:macro-errors}
@@ -173,7 +216,7 @@ The curves of Figure~\ref{fig:history-by-group} come from one split, and its neu
 \label{app:propagation}
 
 % src: mixed_propagation_2026_09/pathloss_fit_summary.json zones.LOS (gamma 2.578, sigma 7.67 dB, R^2 0.261), zones.NLOS (gamma 3.595, sigma 11.89 dB, R^2 0.069); followup_2026_10/mixed_propagation/region_gain_did_vs_uniform.json (20 seeds: gap 1.81 +- 0.27 uniform, 1.54 +- 0.24 mixed; difference -0.27 +- 0.25; RF -0.01 +- 0.18)
-In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations, \SI{-0.27 +- 0.25}{\meter} for XGBoost, is not distinguishable from zero. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs.
+In the mixed-propagation realization, a path-loss fit gives $\gamma = 2.58$ and a shadowing spread of \SI{7.7}{\decibel} in the LOS regions, against $\gamma = 3.60$ and \SI{11.9}{\decibel} in the NLOS regions. History lowers the multi-antenna error more in the LOS regions; however, the gap between the regions is the same in the uniform-NLOS realization of the same walks, which contains no LOS~(Figure~\ref{fig:los-nlos}), and its difference between the two realizations is small and, if anything, negative: \SI{-0.27 +- 0.25}{\meter} for XGBoost and \SI{-0.01 +- 0.18}{\meter} for Random Forest, so LOS propagation does not widen the gap. Table~\ref{tab:no-interference} gives the effect of removing the two interfering BSs.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
