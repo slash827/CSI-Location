@@ -15,7 +15,8 @@ Status as of 2026-12-04. The tracker for January to March 2026 (phases 1 to 6) i
 - [x] Gemini review round 3 answered: all eight new issues fixed; TA with a measurement error (protocols 1 and 2) and larger XGBoost on unseen classes run and written in; headline qualified (independent angle error). Change log `overleaf_edits/2026-12-04_biu_round2.md`; point-by-point status in the local review file `data/independent_reviewes/round_3.md`, section 4. Commits `1b6139d`, `416480b`, `20a0f5b`.
 - [x] Upload round 2 to Overleaf (`docs/_local/uploads/upload_4.12.26b/`), compile; PDF sent to Gemini as review round 4.
 - [x] Gemini review round 4 answered: matched neural reference, universality and TA wording, pure-NLOS window explanation (`aoa_est_error_by_los.py`), chunk scatterer fix, controlled-grid table `tab:cg-mae-aoa`; new runs: estimated angle with 8 m chunks under mixed propagation, larger XGBoost on unseen classes in Mixed 2. Change log `overleaf_edits/2026-12-05_biu_round3.md`; status in the local `data/independent_reviewes/round_4.md`, section 5. Commit `e125ae3`.
-- [ ] Upload round 3 to Overleaf (11 `.tex` files staged in `docs/_local/uploads/upload_5.12.26/`), compile, check the PDF (new table in Appendix C).
+- [x] Upload round 3 to Overleaf (`docs/_local/uploads/upload_5.12.26/`, zip and PDF in the same folder). Check found two broken `\ref` (written as a carriage return followed by `ef`) in `5_results_consistent_gain.tex` and `C_supplementary.tex`; fixed in the repository.
+- [ ] Upload the two corrected files (`docs/_local/uploads/upload_5.12.26b/`), compile, then send the PDF to Gemini with `data/independent_reviewes/round_5_prompt.md`.
 - [ ] Author review: Section V-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VIII-E; length of the new abstract sentence.
 - [ ] 2026-12-05: figures, unused `figures/fig_blocked_by_width.pdf` (no longer referenced; archive it).
 - [ ] 2026-12-06: full PDF check (numbers against `results_of_record`, no `??`, no `\pending`), independent review round 3, final upload.
@@ -35,6 +36,6 @@ Status as of 2026-12-04. The tracker for January to March 2026 (phases 1 to 6) i
 
 ## Conventions
 
-- Local-only material (Overleaf snapshots, upload staging, compiled PDFs, internal notes) lives in `docs/_local/`, which is gitignored. Unzip each Overleaf download to `docs/_local/overleaf/article_<d.m.yy>/`.
+- Local-only material (Overleaf snapshots, upload staging, compiled PDFs, internal notes) lives in `docs/_local/`, which is gitignored. Each upload folder `docs/_local/uploads/upload_<d.m.yy>/` holds the changed files and, after compiling, the Overleaf source zip and PDF (`Transition_History.zip`, `Transition_History.pdf`); compare the zip with the repository before sending the PDF on.
 - Archive files instead of deleting them, unless they exceed 1 GB.
 - Tests: `.venv/Scripts/python -m pytest experiments/09_grid_localization/src/python/tests/ -v` must pass before pipeline changes are committed.
