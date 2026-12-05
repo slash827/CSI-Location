@@ -36,6 +36,6 @@ Status as of 2026-12-04. The tracker for January to March 2026 (phases 1 to 6) i
 
 ## Conventions
 
-- Local-only material (Overleaf snapshots, upload staging, compiled PDFs, internal notes) lives in `docs/_local/`, which is gitignored. Each upload folder `docs/_local/uploads/upload_<d.m.yy>/` holds the changed files and, after compiling, the Overleaf source zip and PDF (`Transition_History.zip`, `Transition_History.pdf`); compare the zip with the repository before sending the PDF on.
+- Local-only material (Overleaf snapshots, upload staging, compiled PDFs, internal notes) lives in `docs/_local/`, which is gitignored. Each upload folder `docs/_local/uploads/upload_<d.m.yy>/` holds the changed files and, after compiling, the Overleaf source zip and PDF (`Transition_History.zip`, `Transition_History.pdf`); compare the zip with the repository before sending the PDF on. Each upload folder also gets a `CHANGES.md` that explains, section by section, what changed since the previous upload and why.
 - Archive files instead of deleting them, unless they exceed 1 GB.
 - Tests: `.venv/Scripts/python -m pytest experiments/09_grid_localization/src/python/tests/ -v` must pass before pipeline changes are committed.
