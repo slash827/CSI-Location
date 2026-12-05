@@ -4,7 +4,7 @@
 \subsection{Controlled-Grid Accuracy}
 \label{app:grid-accuracy}
 
-Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of Figure~\ref{fig:grid-mae}, together with the accuracy after AoA is added, on which the comparison of BS placements in Section~\ref{subsec:gain-grid} rests.
+Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of Figure~\ref{fig:grid-mae}, together with the accuracy after AoA is added, on which the comparison of BS placements in Section~\ref{subsec:gain-grid} rests. Table~ef{tab:cg-mae-aoa} gives the corresponding mean errors.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
@@ -13,6 +13,33 @@ Figure~\ref{fig:cg-sets} gives the exact-cell accuracy behind the mean errors of
   \label{fig:cg-sets}
 \end{minipage}\par\medskip
 % src: figure_scripts/python/make_figures_followup.py controlled_grid_sets(); comparison_sets.csv
+
+\begin{table}[h]
+  \centering
+  \caption{Controlled grid: mean error~(m) at $h=0$ and $h=3$, from RSS and SINR and with AoA added, per propagation setting, BS placement~(center of the grid or beyond its corner), and classifier, at \SI{3.0}{\giga\hertz}. Single run per entry.}
+  \label{tab:cg-mae-aoa}
+  \begin{tabular}{@{}lllrrrr@{}}
+    \toprule
+    & & & \multicolumn{2}{c}{RSS, SINR} & \multicolumn{2}{c}{With AoA} \\
+    \cmidrule(lr){4-5}\cmidrule(l){6-7}
+    Setting & BS & Model & $h=0$ & $h=3$ & $h=0$ & $h=3$ \\
+    \midrule
+    Mixed & Center & XGBoost & 8.06 & 3.77 & 1.43 & 1.00 \\
+    Mixed & Center & Random Forest & 5.21 & 2.76 & 1.25 & 1.04 \\
+    Mixed & Corner & XGBoost & 7.37 & 3.55 & 4.61 & 3.06 \\
+    Mixed & Corner & Random Forest & 4.93 & 2.78 & 4.25 & 2.62 \\
+    RMa LOS & Center & XGBoost & 6.84 & 3.79 & 1.72 & 1.35 \\
+    RMa LOS & Center & Random Forest & 5.34 & 3.32 & 1.78 & 1.38 \\
+    RMa LOS & Corner & XGBoost & 6.03 & 3.48 & 3.39 & 2.51 \\
+    RMa LOS & Corner & Random Forest & 3.88 & 2.92 & 2.94 & 2.20 \\
+    UMi NLOS & Center & XGBoost & 10.21 & 7.03 & 1.99 & 1.39 \\
+    UMi NLOS & Center & Random Forest & 9.02 & 5.95 & 1.97 & 1.38 \\
+    UMi NLOS & Corner & XGBoost & 10.36 & 7.36 & 6.72 & 4.85 \\
+    UMi NLOS & Corner & Random Forest & 9.02 & 6.68 & 6.50 & 4.47 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% src: docs/results_of_record/controlled_grid_2026_10/comparison_sets.csv (BASE_mae, BASE_H3_mae, BASE_A_mae, BASE_A_H3_mae; 3.0 GHz sets)
 
 \subsection{Macro-Cell Error Levels}
 \label{app:macro-errors}

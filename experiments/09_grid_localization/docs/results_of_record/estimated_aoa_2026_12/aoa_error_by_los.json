@@ -1,0 +1,35 @@
+{
+ "note": "Azimuth error of the channel-estimated AoA by real LOS state; lag correlations over same-user report pairs both in that state, pooled over users. Datasets without is_los count every report as NLOS.",
+ "subdir": "aoa_est_8x4",
+ "stats": {
+  "sim_data_300users_mixed_2026-09-18_20-25-01": {
+   "LOS": {
+    "n_reports": 143486,
+    "az_abs_err_median_deg": 1.2261040426482452,
+    "az_abs_err_p90_deg": 28.657339864587925,
+    "az_err_mean_deg": 6.532846732486994,
+    "az_err_lag1_corr_pooled": 0.3122489582930497,
+    "az_err_lag4_corr_pooled": 0.19492142945924446
+   },
+   "NLOS": {
+    "n_reports": 43282,
+    "az_abs_err_median_deg": 27.635940077912295,
+    "az_abs_err_p90_deg": 52.31525649922443,
+    "az_err_mean_deg": 29.74577141448103,
+    "az_err_lag1_corr_pooled": 0.41906279034408855,
+    "az_err_lag4_corr_pooled": 0.2881453120250929
+   }
+  },
+  "sim_data_300users_2026-07-25_11-46-11": {
+   "LOS": null,
+   "NLOS": {
+    "n_reports": 186768,
+    "az_abs_err_median_deg": 17.79948539601935,
+    "az_abs_err_p90_deg": 47.69932241533102,
+    "az_err_mean_deg": 9.95352536097831,
+    "az_err_lag1_corr_pooled": 0.602288112603617,
+    "az_err_lag4_corr_pooled": 0.5709331365538398
+   }
+  }
+ }
+}

@@ -312,6 +312,8 @@ With separate realizations and uniform NLOS, history gives no gain for either mo
 
 With the differences the larger ensemble also locates the unseen classes as accurately as the trained phones, unchanged by the offset, but 4 to 6 m less accurately than the GRU (Table IX: mixed 20.2 / 18.4, uniform 23.8 / 21.0 m).
 
+`seed2_shared_class_xgbbig_h20` (added 2026-12-05): same command on the second mixed environment (`sim_data_shared_devices_2026-11-07_seed2`). Snap / levels / differences / both at 0 dB (20 dB): flagship 29.9 / 22.5 (39.2) / 25.0 (25.0) / 21.2 (35.6); mid-tier 30.7 / 23.2 (39.9) / 24.7 (24.7) / 20.8 (36.0); IoT 34.0 / 28.3 (41.1) / 24.7 (24.7) / 26.3 (35.3); vehicle 35.8 / 30.4 (41.5) / 25.3 (25.3) / 28.2 (38.4). GRU (`seed2_shared_class_gru_h20`, differences): IoT 21.1, vehicle 20.3. Unseen class minus the mean of the two trained phone classes, differences, seed-paired 95 % t interval: Mixed 1 IoT +0.4 ± 4.5, vehicle −0.1 ± 2.6; Mixed 2 −0.2 ± 4.4, +0.4 ± 0.7; uniform NLOS +0.8 ± 4.5, +0.2 ± 2.5 m.
+
 Known issue: in the `_class_aoa` arms the IoT group (single antenna, AoA masked to zero) has errors above the constant guess, because no training user has masked AoA (fixed by the `_aoa_drop` arms).
 
 ## valstop_2026_11 — macro-cell neural models with validation stopping (2026-11-30)
@@ -426,12 +428,19 @@ Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_
 | est_multi uniform | RF | 33.32 | 0.29 ± 0.15 | −0.17 ± 0.16 | 0.41 ± 0.13 |
 | est_multi_c2 uniform | XGBoost | 33.51 | 0.24 ± 0.16 | −0.03 ± 0.15 | 0.32 ± 0.17 |
 | est_multi_c2 uniform | RF | 33.39 | 0.33 ± 0.16 | −0.30 ± 0.16 | 0.44 ± 0.14 |
+| est_multi_c2 mixed | XGBoost | 9.82 | 0.20 ± 0.07 | 1.46 ± 0.08 | 1.46 ± 0.07 |
+| est_multi_c2 mixed | RF | 7.99 | −0.40 ± 0.06 | 1.45 ± 0.11 | 1.20 ± 0.09 |
 | est_multi mixed | XGBoost | 10.43 | 0.33 ± 0.07 | 1.30 ± 0.08 | 1.35 ± 0.08 |
 | est_multi mixed | RF | 8.72 | −0.21 ± 0.06 | 1.33 ± 0.10 | 1.12 ± 0.08 |
 | est_all mixed | XGBoost | 9.91 | 0.31 ± 0.05 | 1.39 ± 0.08 | 1.45 ± 0.07 |
 | est_all mixed | RF | 8.53 | −0.08 ± 0.06 | 1.32 ± 0.09 | 1.21 ± 0.08 |
 
 `est_all` uniform and `est_all_c2` uniform match `est_multi` within 0.1 m. With `est_all` under mixed propagation, single-antenna devices go from 30.6 m (no angle) to 11.3 m (XGBoost) and gain 1.78 ± 0.21 m from history. For comparison, the noise-model angle (4° independent + 5° codebook) gives h = 0 18.74 m (uniform) and 17.48 m (mixed), with full-history gains of 3.15 and 2.75 m.
+
+### estimated_aoa_2026_12 additions (2026-12-05)
+
+- `est_multi_c2_mixed/`: mixed propagation with 2-snapshot (8 m) chunks (`run_bs_aoa_from_dataset.m` with `AOA_CHUNK = 2`, users 1-250 on 2026-12-05 01:04-10:07 and 251-300 rerun 10:27-11:09 after a license error; `history_mechanism_followup.py --aoa-source est_multi --aoa-est-subdir aoa_est_8x4_c2`, 20 seeds). Rows in the table above. Full-history gain by window type (XGBoost / RF): pure LOS 0.99 ± 0.08 (15.7 %) / 0.61 ± 0.12 (13.4 %), crossing 2.97 ± 0.18 (22.1 %) / 2.83 ± 0.13 (24.5 %), pure NLOS 2.17 ± 0.21 (9.7 %) / 2.31 ± 0.19 (11.4 %). With 5-snapshot chunks the gains were 1.35 / 1.12 m, so shorter chunks raise the gain by about 0.1 m.
+- `aoa_error_by_los.json` (`src/python/experiments_ablation/aoa_est_error_by_los.py`, 5-snapshot chunks): azimuth error by real LOS state, lag correlations pooled over users. Mixed LOS: median 1.2°, p90 28.7°, lag-1 / lag-4 0.31 / 0.19; mixed NLOS: 27.6°, 52.3°, 0.42 / 0.29; uniform NLOS: 17.8°, 47.7°, 0.60 / 0.57 (the per-user mean in `aoa_error_stats.json` gives 0.49 / 0.43; the pooled value includes per-user bias).
 
 ### estimated_aoa_2026_12 additions (2026-12-04)
 
