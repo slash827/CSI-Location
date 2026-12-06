@@ -16,3 +16,12 @@ Upload: `docs/_local/uploads/upload_6.12.26b/` (1 `.tex` file, with `CHANGES.md`
 | `5_results_consistent_gain.tex` (IV-F) | "centre" to "center", twice. |
 
 Upload: `docs/_local/uploads/upload_6.12.26c/`.
+
+## Addendum: future work and Appendix B (same day)
+
+| File | Change |
+|---|---|
+| `13_conclusion.tex` | Fifth follow-up: a per-report confidence radius (for instance R90, quantile loss or calibration on held-out users), and whether history narrows it. |
+| `B_hyperparameters.tex` | The third loss term is 0.05 times the mean output of an auxiliary head (`LAMBDA_UNC * u.mean()`), not a Huber loss on an uncertainty; "uncertainty heads" become "auxiliary heads". |
+
+Upload: `docs/_local/uploads/upload_6.12.26c/` (now 3 `.tex` files).
