@@ -26,7 +26,7 @@ ef` or `pending` (commit `d745388`).
 - [x] Second Gemini chat reviewed upload 6.12.26d (`data/independent_reviewes/new_round3.md`): all points answered in the text (III-G auxiliary output, VII-F GRU reference, VII roadmap, VII-F in contributions and conclusion, VII-D scope, IV-G scoping and calibration wording, US spelling); log `overleaf_edits/2026-12-06_gemini_new_round3.md`.
 - [x] Upload `upload_6.12.26e` (6 `.tex` files), compiled 2026-12-07: Overleaf source identical to the repository (19 files); PDF 43 pages, all review fixes present, no `??`, `[?]`, broken `ef`, `pending` or UK spellings. This is the PDF to submit.
 - [ ] Author review: Section IV-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VII-E and VII-F; read VII-F once in the PDF.
-- [ ] Optional: unused `figures/fig_blocked_by_width.pdf` (no longer referenced; archive it, also on Overleaf).
+- [x] Unused `figures/fig_blocked_by_width.pdf` (referenced by no `.tex` file) archived to `docs/archive/figures/report_unused_2026-12/` (2026-12-07); `make_figures_followup.py` still regenerates it. Delete it on Overleaf too (optional; it does not affect the PDF).
 - [ ] 2026-12-07: submit.
 
 Confidence radius, open after the submission: single-antenna coverage below 90 % (more splits, or calibration per environment); a radius for the estimated angle and with TA, including whether a per-report radius helps there (LOS against NLOS).
