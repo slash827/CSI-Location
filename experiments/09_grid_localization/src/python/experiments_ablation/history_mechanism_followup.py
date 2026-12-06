@@ -172,8 +172,36 @@ def ta_measured(range_m, nlos, rng, step=None, nlos_excess_m=0.0, jitter_m=0.0):
     return ta_of(np.maximum(r, 0.0), step)
 
 
-def build_condition(cond, X, h, seed, tag, los=None, ta=None):
-    """Feature matrix for one condition. `tag` keeps train/test shuffles independent."""
+RAW_CONDITIONS = {'snap_raw': 'snap', 'full_raw': 'full'}
+
+
+def dense_raw_features(df, h, sample_uids):
+    """[n_samples, h+1, 3 * (K-1)] features of the dense angle samples before each report.
+
+    For every report in the window: sin and cos of the azimuth and the elevation
+    (degrees) of the K - 1 samples taken on the step into it; the sample at the
+    report itself is already in the standard features.
+    """
+    from utils.csi_dataset import dense_angle_cols
+    dz, de = dense_angle_cols(df)
+    if not dz:
+        raise SystemExit('no dense angle columns; run with --aoa-est-dense raw on a dense estimate')
+    feats = []
+    for cz, ce in zip(dz[:-1], de[:-1]):
+        az = np.radians(aligned_windows(df, cz, h, sample_uids).astype(float))
+        feats += [np.sin(az), np.cos(az), aligned_windows(df, ce, h, sample_uids).astype(float)]
+    return np.stack(feats, axis=2).astype(np.float32)
+
+
+def build_condition(cond, X, h, seed, tag, los=None, ta=None, raw=None):
+    """Feature matrix for one condition. `tag` keeps train/test shuffles independent.
+
+    raw: dense_raw_features of the same samples, for the *_raw conditions (the
+    current report's samples for snap_raw, every report's for full_raw).
+    """
+    if cond in RAW_CONDITIONS:
+        extra = raw[:, -1, :] if cond == 'snap_raw' else raw.reshape(len(raw), -1)
+        return np.hstack([build_condition(RAW_CONDITIONS[cond], X, h, seed, tag), extra])
     if cond in TA_CONDITIONS:
         return np.hstack([build_condition(TA_CONDITIONS[cond], X, h, seed, tag, los), ta[:, None]])
     if cond in LEAK_CONDITIONS:
@@ -417,7 +445,11 @@ def main():
                          'run_bs_aoa_from_dataset.m for multi-antenna devices only (est_multi) or all (est_all)')
     ap.add_argument('--aoa-est-subdir', default='aoa_est_8x4',
                     help='folder of the estimated angle inside the dataset (default aoa_est_8x4, 5-snapshot '
-                         'chunks; aoa_est_8x4_c<N> for N-snapshot chunks)')
+                         'chunks; aoa_est_8x4_c<N> for N-snapshot chunks; aoa_est_8x4_d<K> for K samples per report)')
+    ap.add_argument('--aoa-est-dense', choices=['last', 'mean', 'raw'], default='last',
+                    help='with a dense estimate (aoa_est_8x4_d<K>): last = the sample at the report, as with one '
+                         'sample per report; mean = mean of the K samples on the step into the report; '
+                         'raw = last, plus the snap_raw / full_raw conditions that add every sample as features')
     ap.add_argument('--aoa-noise-std', type=float, default=4.0,
                     help='Gaussian AoA error in degrees, drawn independently per sample (default 4.0)')
     ap.add_argument('--aoa-quant-step', type=float, default=5.0,
@@ -450,6 +482,8 @@ def main():
     conditions = list(D.CONDITIONS) + ['az_hist', 'el_hist', 'angle_mean', 'angle_stats', 'angle_shuffled']
     if args.conditions:  # the leakage checks run only when asked for by name
         conditions += [c for c in list(LEAK_CONDITIONS) + list(TA_CONDITIONS) if c in args.conditions]
+    if args.aoa_est_dense == 'raw':
+        conditions += list(RAW_CONDITIONS)
     run_ts = time.strftime('%Y-%m-%d_%H-%M-%S')
     aoa_tag = ('' if (args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr) == (4.0, 5.0, None)
                else f'aoa{args.aoa_noise_std:g}n{args.aoa_quant_step:g}q_')
@@ -457,6 +491,8 @@ def main():
         aoa_tag = f'aoa{args.aoa_source}_'
         if args.aoa_est_subdir != 'aoa_est_8x4':
             aoa_tag += args.aoa_est_subdir.replace('aoa_est_8x4_', '') + '_'
+        if args.aoa_est_dense != 'last':
+            aoa_tag += f'dense{args.aoa_est_dense}_'
     if args.aoa_noise_corr is not None:
         aoa_tag += f'rho{args.aoa_noise_corr:g}_'
     if args.no_interference:
@@ -488,7 +524,8 @@ def main():
                                              aoa_noise_std_deg=args.aoa_noise_std,
                                              aoa_quant_step_deg=args.aoa_quant_step,
                                              aoa_source=args.aoa_source,
-                                             aoa_est_subdir=args.aoa_est_subdir)
+                                             aoa_est_subdir=args.aoa_est_subdir,
+                                             aoa_est_dense=args.aoa_est_dense)
         else:
             df = prepare_correlated(data_dir, bs_pos, seed, args.single_ant_ratio,
                                     args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr)
@@ -515,6 +552,10 @@ def main():
         ta_tr = ta_measured(np.linalg.norm(Y_tr * ts + tm, axis=1), nlos_tr, ta_rng, args.ta_step,
                             args.ta_nlos_excess, args.ta_jitter)
         ta_te = ta_measured(rng_m, nlos_te, ta_rng, args.ta_step, args.ta_nlos_excess, args.ta_jitter)
+        raw_tr = raw_te = None
+        if args.aoa_est_dense == 'raw':
+            raw_tr = dense_raw_features(df_tr, h, uid_tr)
+            raw_te = dense_raw_features(df_te, h, uid_te)
 
         # strata: named boolean masks over the test samples
         strata = {'all': np.ones(len(true), bool)}
@@ -563,8 +604,8 @@ def main():
         for name in args.models:
             for cond in conds:
                 t0 = time.time()
-                F_tr = build_condition(cond, X_tr, h, seed, 0, los_tr, ta_tr)
-                F_te = build_condition(cond, X_te, h, seed, 1, los_te, ta_te)
+                F_tr = build_condition(cond, X_tr, h, seed, 0, los_tr, ta_tr, raw_tr)
+                F_te = build_condition(cond, X_te, h, seed, 1, los_te, ta_te, raw_te)
                 model = Z.build_classical(name, seed)
                 model.fit(F_tr, Y_tr)
                 pred = model.predict(F_te) * ts + tm
@@ -632,6 +673,7 @@ def main():
                  'single_ant_ratio': args.single_ant_ratio, 'has_real_los': has_los,
                  'aoa_noise_std_deg': args.aoa_noise_std, 'aoa_quant_step_deg': args.aoa_quant_step,
                  'aoa_noise_lag1_corr': args.aoa_noise_corr, 'aoa_source': args.aoa_source, 'aoa_est_subdir': args.aoa_est_subdir,
+                 'aoa_est_dense': args.aoa_est_dense,
                  'ta_step_m': args.ta_step, 'ta_nlos_excess_m': args.ta_nlos_excess, 'ta_jitter_m': args.ta_jitter,
                  'interference': 'removed (SINR recomputed as SNR)' if args.no_interference else 'as simulated',
                  'interval': 'Student-t 95% over seed-paired differences',

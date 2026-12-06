@@ -69,13 +69,26 @@ AOA_SOURCES = ('geometric', 'est_multi', 'est_all')
 AOA_EST_SUBDIR = 'aoa_est_8x4'
 
 
-def apply_estimated_aoa(df_raw, data_dir, est_subdir=AOA_EST_SUBDIR):
+AOA_EST_DENSE = ('last', 'mean', 'raw')
+DENSE_PREFIX = 'dense_'
+
+
+def apply_estimated_aoa(df_raw, data_dir, est_subdir=AOA_EST_SUBDIR, dense='last'):
     """Replace aoa_azimuth / aoa_elevation by the channel-estimated uplink angle.
 
     Reads <data_dir>/aoa_est_8x4/user<uid>_aoa_est.mat, written by
     src/matlab/runners/run_bs_aoa_from_dataset.m (8x4 BS panel, beam scan on the
     noisy uplink channel). The estimate exists for every device.
+
+    dense: with a dense estimate (AOA_DENSE = K, folder aoa_est_8x4_d<K>), 'last'
+    uses the sample at the report position, as with one sample per report, and
+    'mean' uses the mean of the K samples taken on the step into the report
+    (circular mean for the azimuth). 'raw' uses the sample at the report, like
+    'last', and also keeps every sample as columns dense_az_<k> / dense_el_<k>
+    (k = 0 oldest, K - 1 at the report).
     """
+    if dense not in AOA_EST_DENSE:
+        raise ValueError(f"Invalid dense mode: {dense} (choose from {AOA_EST_DENSE})")
     from scipy.io import loadmat
     est_dir = Path(data_dir) / est_subdir
     if not est_dir.is_dir():
@@ -83,22 +96,47 @@ def apply_estimated_aoa(df_raw, data_dir, est_subdir=AOA_EST_SUBDIR):
     df_raw = df_raw.sort_values(["user_id", "step_index"]).reset_index(drop=True)
     az = np.empty(len(df_raw), np.float32)
     el = np.empty(len(df_raw), np.float32)
+    dense_az = dense_el = None
     for uid, idx in df_raw.groupby("user_id").indices.items():
         f = est_dir / f"user{int(uid)}_aoa_est.mat"
         if not f.exists():
             raise FileNotFoundError(f"Estimated AoA missing for user {uid}: {f}")
         m = loadmat(f)
         steps = df_raw["step_index"].values[idx] - 1          # MATLAB 1-indexed
-        az[idx] = m["aoa_az_est"].ravel()[steps]
-        el[idx] = m["aoa_el_est"].ravel()[steps]
+        if dense != 'last' and "aoa_az_est_dense" not in m:
+            raise ValueError(f"No dense estimate in {f}; run the MATLAB runner with AOA_DENSE > 1")
+        if dense == 'raw':
+            if dense_az is None:
+                K = m["aoa_az_est_dense"].shape[1]
+                dense_az = np.empty((len(df_raw), K), np.float32)
+                dense_el = np.empty((len(df_raw), K), np.float32)
+            dense_az[idx] = m["aoa_az_est_dense"][steps]
+            dense_el[idx] = m["aoa_el_est_dense"][steps]
+        if dense == 'mean':
+            a =np.deg2rad(m["aoa_az_est_dense"][steps])          # n x K
+            az[idx] = np.rad2deg(np.arctan2(np.sin(a).mean(1), np.cos(a).mean(1)))
+            el[idx] = m["aoa_el_est_dense"][steps].mean(1)
+        else:
+            az[idx] = m["aoa_az_est"].ravel()[steps]
+            el[idx] = m["aoa_el_est"].ravel()[steps]
     df_raw["aoa_azimuth"] = az
     df_raw["aoa_elevation"] = el
+    if dense_az is not None:
+        for k in range(dense_az.shape[1]):
+            df_raw[f"{DENSE_PREFIX}az_{k}"] = dense_az[:, k]
+            df_raw[f"{DENSE_PREFIX}el_{k}"] = dense_el[:, k]
     return df_raw
+
+
+def dense_angle_cols(df):
+    """(azimuth, elevation) column names of the raw dense samples, oldest first."""
+    k = sorted(int(c.rsplit('_', 1)[1]) for c in df.columns if c.startswith(f"{DENSE_PREFIX}az_"))
+    return [f"{DENSE_PREFIX}az_{i}" for i in k], [f"{DENSE_PREFIX}el_{i}" for i in k]
 
 
 def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
                           aoa_noise_std_deg=4.0, aoa_quant_step_deg=5.0, aoa_source="geometric",
-                          aoa_est_subdir=AOA_EST_SUBDIR):
+                          aoa_est_subdir=AOA_EST_SUBDIR, aoa_est_dense='last'):
     """
     Full data preparation pipeline:
       1. Load all user recordings from data_dir
@@ -151,10 +189,11 @@ def load_and_prepare_data(data_dir, bs_pos, seed=42, single_ant_ratio=0.15,
         df_raw.loc[mask_ant, "aoa_elevation"] = np.round(df_raw.loc[mask_ant, "aoa_elevation"] / aoa_quant_step_deg) * aoa_quant_step_deg
         df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
     else:
-        df_raw = apply_estimated_aoa(df_raw, data_dir, aoa_est_subdir)
+        df_raw = apply_estimated_aoa(df_raw, data_dir, aoa_est_subdir, aoa_est_dense)
         mask_ant = df_raw["n_antennas"] > 1
         if aoa_source == "est_multi":
-            df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"]] = 0.0
+            dz, de = dense_angle_cols(df_raw)
+            df_raw.loc[~mask_ant, ["aoa_azimuth", "aoa_elevation"] + dz + de] = 0.0
 
     # Downsample single-antenna UEs to target ratio
     single_uids = df_raw[df_raw["n_antennas"] == 1]["user_id"].unique()

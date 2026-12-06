@@ -1,0 +1,37 @@
+{
+ "subdir": "aoa_est_8x4_d5",
+ "datasets": {
+  "sim_data_300users_mixed_2026-09-18_20-25-01": {
+   "n_users": 198,
+   "n_reports": 122904,
+   "samples_per_report": 5,
+   "az_abs_err_median_deg": 1.4842175956499375,
+   "az_abs_err_p90_deg": 41.43237179228565,
+   "az_err_corr_by_sample_lag": {
+    "1": 0.6988133027247304,
+    "2": 0.6305944749066673,
+    "3": 0.5936293815581896,
+    "4": 0.5798270715884193
+   },
+   "step_change_geo_abs_median_deg": 1.4243684477973204,
+   "step_change_err_abs_median_deg": 0.4424224247216557,
+   "step_change_err_abs_p90_deg": 34.96872288921139
+  },
+  "sim_data_300users_2026-07-25_11-46-11": {
+   "n_users": 198,
+   "n_reports": 122904,
+   "samples_per_report": 5,
+   "az_abs_err_median_deg": 17.066920783928424,
+   "az_abs_err_p90_deg": 46.20515711362846,
+   "az_err_corr_by_sample_lag": {
+    "1": 0.6024494002126576,
+    "2": 0.5941709872740388,
+    "3": 0.5916040803647886,
+    "4": 0.5874056959374897
+   },
+   "step_change_geo_abs_median_deg": 1.4243684477973204,
+   "step_change_err_abs_median_deg": 8.88625100522377,
+   "step_change_err_abs_p90_deg": 49.7103965014272
+  }
+ }
+}

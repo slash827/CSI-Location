@@ -437,6 +437,29 @@ Source: `results/notebook_experiments/multi_user_poc/history_mechanism_followup_
 
 `est_all` uniform and `est_all_c2` uniform match `est_multi` within 0.1 m. With `est_all` under mixed propagation, single-antenna devices go from 30.6 m (no angle) to 11.3 m (XGBoost) and gain 1.78 ± 0.21 m from history. For comparison, the noise-model angle (4° independent + 5° codebook) gives h = 0 18.74 m (uniform) and 17.48 m (mixed), with full-history gains of 3.15 and 2.75 m.
 
+### estimated_aoa_2026_12 additions: dense angle samples (2026-12-06)
+
+`dense_d5/`: K = 5 estimated-angle samples per report (`run_bs_aoa_from_dataset.m` with `AOA_DENSE = 5`, `AOA_CHUNKS_PER_LAYOUT = 60`; estimates in `<dataset>/aoa_est_8x4_d5/`; mixed on 2026-12-05 17:55-18:47, uniform 21:41-00:50). The 4 extra samples lie evenly on the 4 m step from the previous report (0.8 m apart), the last at the report; all 25 positions of a 5-report chunk form one QuaDRiGa track, so the channel realization is new and the h = 0 errors differ slightly from `est_multi_*` (mixed XGBoost 10.60 against 10.43). RSS and SINR are not densified. `history_mechanism_followup.py --aoa-source est_multi --aoa-est-subdir aoa_est_8x4_d5`, 20 seeds, h = 5:
+
+- `--aoa-est-dense last` (`*_last`): the sample at the report, as with one sample per report;
+- `--aoa-est-dense mean` (`*_mean`): the circular mean of the 5 samples on the step into the report;
+- `--aoa-est-dense raw` (`*_raw`): conditions `snap_raw` / `full_raw` add sin/cos azimuth and elevation of the 4 earlier samples of the current report (12 features) or of every report in the window (72); its `snap` / `full` equal the `last` run's to 1e-3 m.
+
+`history_mechanism_deep.py --models gru --val-frac 0.1 --aoa-source est_multi --aoa-est-subdir aoa_est_8x4_d5 --dense-seq` (`*_gru_5seeds`, seeds 42 1 7 13 99): `snap` / `full` are the per-report window (6 steps); `snap_dense` keeps the 5 angle samples of the current report, `full_dense` is the dense window of 30 steps (angle channels per sample, the other channels repeated per report). Source folders `results/notebook_experiments/multi_user_poc/history_mechanism_followup_aoaest_multi_d5_[densemean_|denseraw_]<dataset>_*` and `history_mechanism_deep_aoaest_multi_d5_denseseq_valstop_<dataset>_gru_*` (mixed 2026-12-05_23-19-56, uniform 2026-12-06_00-53-27). The process exits with code 127 after saving; `main()` returns 0 and the code is 127 also without `--dense-seq`, so it comes from interpreter shutdown.
+
+Multi-antenna, error (m) and change against the single-sample h = 0 error (m, negative = lower), seed-paired Student-t 95 %, splits better:
+
+| Run | Model | h = 0 | mean of 5 | 5 raw | h = 5 | h = 5, mean of 5 | h = 5 + 5 raw |
+|---|---|---|---|---|---|---|---|
+| mixed | XGBoost | 10.60 | −0.43 ± 0.10 (18/20) | −1.65 ± 0.08 (20/20) | −1.38 ± 0.10 | −1.24 ± 0.12 | −2.00 ± 0.12 |
+| mixed | RF | 8.86 | −0.09 ± 0.08 (12/20) | −1.97 ± 0.08 (20/20) | −1.11 ± 0.08 | −0.79 ± 0.10 | −1.84 ± 0.10 |
+| mixed | GRU (5) | 9.36 | – | −1.97 ± 0.60 (5/5) | −1.95 ± 0.81 | – | −2.64 ± 0.92 (5/5) |
+| uniform | XGBoost | 33.48 | +0.03 ± 0.10 | +0.02 ± 0.10 | −0.19 ± 0.16 | −0.18 ± 0.20 | −0.20 ± 0.17 |
+| uniform | RF | 33.39 | −0.02 ± 0.02 | −0.12 ± 0.04 (19/20) | −0.42 ± 0.14 | −0.42 ± 0.14 | −0.46 ± 0.13 |
+| uniform | GRU (5) | 33.89 | – | +0.22 ± 0.20 | +0.06 ± 0.15 | – | +0.10 ± 0.35 |
+
+On the GRU's five seeds under mixed propagation, `full_dense` (6.73 m) is 0.20 ± 0.16 m below RF `full_raw` (5/5) and 0.05 ± 0.12 m below RF `snap_raw`. `aoa_dense_error.json` (`src/python/experiments_ablation/aoa_dense_error.py`, multi-antenna users, pooled): single-sample azimuth error median / p90 mixed 1.5° / 41.4°, uniform 17.1° / 46.2°; error correlation between samples 1 / 2 / 3 / 4 apart (0.8-3.2 m) mixed 0.70 / 0.63 / 0.59 / 0.58, uniform 0.60 / 0.59 / 0.59 / 0.59; true azimuth change over a step median 1.42°, error of the measured change (last minus first sample) median 0.44° (p90 35.0°) mixed, 8.89° (p90 49.7°) uniform.
+
 ### estimated_aoa_2026_12 additions (2026-12-05)
 
 - `est_multi_c2_mixed/`: mixed propagation with 2-snapshot (8 m) chunks (`run_bs_aoa_from_dataset.m` with `AOA_CHUNK = 2`, users 1-250 on 2026-12-05 01:04-10:07 and 251-300 rerun 10:27-11:09 after a license error; `history_mechanism_followup.py --aoa-source est_multi --aoa-est-subdir aoa_est_8x4_c2`, 20 seeds). Rows in the table above. Full-history gain by window type (XGBoost / RF): pure LOS 0.99 ± 0.08 (15.7 %) / 0.61 ± 0.12 (13.4 %), crossing 2.97 ± 0.18 (22.1 %) / 2.83 ± 0.13 (24.5 %), pure NLOS 2.17 ± 0.21 (9.7 %) / 2.31 ± 0.19 (11.4 %). With 5-snapshot chunks the gains were 1.35 / 1.12 m, so shorter chunks raise the gain by about 0.1 m.

@@ -21,11 +21,17 @@
 %   matlab -batch "AOA_DATA_DIR='<dataset folder>'; run('runners/run_bs_aoa_from_dataset.m')"
 %   optional: AOA_USERS = 1:100 (subset, for parallel processes); AOA_CHUNKS_PER_LAYOUT = 300;
 %             AOA_CHUNK = 5 (snapshots per chunk; other values write to aoa_est_8x4_c<AOA_CHUNK>)
+%             AOA_DENSE = 1 (angle samples per report; K > 1 places K - 1 extra samples, evenly
+%             spaced, on the path from the previous report to this one, the last one at the
+%             report itself, and writes aoa_est_8x4_d<K> with aoa_az_est_dense / aoa_el_est_dense
+%             (n x K, oldest sample first); use about 300 / K chunks per layout to keep memory flat)
 
 if ~exist('AOA_DATA_DIR', 'var'), error('Set AOA_DATA_DIR to the dataset folder.'); end
 if ~exist('AOA_USERS', 'var'), AOA_USERS = []; end
 if ~exist('AOA_CHUNKS_PER_LAYOUT', 'var'), AOA_CHUNKS_PER_LAYOUT = 300; end
 if ~exist('AOA_CHUNK', 'var'), AOA_CHUNK = 5; end
+if ~exist('AOA_DENSE', 'var'), AOA_DENSE = 1; end
+K = AOA_DENSE;                   % angle samples per report
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(fileparts(here), 'lib'));
 ensure_quadriga();
@@ -46,13 +52,14 @@ noise_var = 10 ^ ((-174 + 10 * log10(bandwidth) + NF_DB - P_UE_DBM) / 10);
 
 out_name = 'aoa_est_8x4';
 if CHUNK ~= 5, out_name = sprintf('aoa_est_8x4_c%d', CHUNK); end
+if K > 1, out_name = sprintf('%s_d%d', out_name, K); end
 out_dir = fullfile(AOA_DATA_DIR, out_name);
 if ~isfolder(out_dir), mkdir(out_dir); end
 files = dir(fullfile(AOA_DATA_DIR, 'mat_files', 'user*_ne_bs_25x25.mat'));
 uids = sort(cellfun(@(s) sscanf(s, 'user%d_'), {files.name}));
 if ~isempty(AOA_USERS), uids = intersect(uids, AOA_USERS); end
-fprintf('AoA estimation: %s | %d users | array %s | chunk %d | %d chunks per layout\n', ...
-        AOA_DATA_DIR, numel(uids), arr.name, CHUNK, AOA_CHUNKS_PER_LAYOUT);
+fprintf('AoA estimation: %s | %d users | array %s | chunk %d | %d samples per report | %d chunks per layout\n', ...
+        AOA_DATA_DIR, numel(uids), arr.name, CHUNK, K, AOA_CHUNKS_PER_LAYOUT);
 
 % ── 1. chunk list over all users ──────────────────────────────────────────────
 U = struct('uid', {}, 'n', {}, 'n_ant', {}, 'h', {}, 'x', {}, 'y', {}, 'scen', {});
@@ -72,8 +79,9 @@ for i = 1:numel(uids)
 end
 fprintf('%d chunks\n', size(C, 1));
 
-az_est = arrayfun(@(u) zeros(u.n, 1), U, 'UniformOutput', false);
+az_est = arrayfun(@(u) zeros(u.n, K), U, 'UniformOutput', false);
 el_est = az_est; snr = az_est;
+frac = (K - 1:-1:0) / K;         % position of each sample on the step into the report (oldest first)
 
 % ── 2. layouts of AOA_CHUNKS_PER_LAYOUT chunks ────────────────────────────────
 t_all = tic;
@@ -94,7 +102,17 @@ for L = 1:n_layouts
         l.rx_array(r) = a;
         trk = qd_track('linear', 0, 0);
         trk.name = sprintf('U%dC%d', U(i).uid, s0);       % no underscore (QuaDRiGa name parsing)
-        trk.positions = [U(i).x(idx), U(i).y(idx), U(i).h * ones(len, 1)]';
+        if K == 1
+            trk.positions = [U(i).x(idx), U(i).y(idx), U(i).h * ones(len, 1)]';
+        else
+            % previous report position; the first report of a walk extrapolates backwards
+            px = [2 * U(i).x(1) - U(i).x(min(2, U(i).n)); U(i).x(1:end - 1)];
+            py = [2 * U(i).y(1) - U(i).y(min(2, U(i).n)); U(i).y(1:end - 1)];
+            X = U(i).x(idx) - (U(i).x(idx) - px(idx)) * frac;     % len x K
+            Y = U(i).y(idx) - (U(i).y(idx) - py(idx)) * frac;
+            X = X'; Y = Y';                                       % K x len, so (:) is time order
+            trk.positions = [X(:), Y(:), U(i).h * ones(len * K, 1)]';
+        end
         trk.scenario = U(i).scen(s0);                      % scenario of the chunk's first snapshot
         l.rx_track(r) = trk;
     end
@@ -104,11 +122,11 @@ for L = 1:n_layouts
         if iscell(ch), c = ch{r}; else, c = ch(r); end
         H = c.fr(bandwidth, N_SC);
         H = reshape(H, U(i).n_ant, arr.no_elements, N_SC, []);
-        e = estimate_bs_aoa(H(:, :, :, 1:len), arr.element_position, sec, BORESIGHT, ...
+        e = estimate_bs_aoa(H(:, :, :, 1:len * K), arr.element_position, sec, BORESIGHT, ...
                             lambda, noise_var, 1e6 * U(i).uid + s0, 1);
-        az_est{i}(s0:s0 + len - 1) = e.az;
-        el_est{i}(s0:s0 + len - 1) = e.el;
-        snr{i}(s0:s0 + len - 1) = e.snr_db;
+        az_est{i}(s0:s0 + len - 1, :) = reshape(e.az, K, len)';
+        el_est{i}(s0:s0 + len - 1, :) = reshape(e.el, K, len)';
+        snr{i}(s0:s0 + len - 1, :) = reshape(e.snr_db, K, len)';
     end
     fprintf('layout %d/%d: %d chunks in %.0f s (elapsed %.1f min)\n', L, n_layouts, numel(rows), toc(t_l), toc(t_all) / 60);
 end
@@ -118,11 +136,17 @@ for i = 1:numel(U)
     dx = bs_pos(1) - U(i).x; dy = bs_pos(2) - U(i).y;
     aoa_az_geo = atan2d(dx, dy);
     aoa_el_geo = atan2d(bs_pos(3) - U(i).h, max(hypot(dx, dy), 0.1));
-    aoa_az_est = az_est{i}; aoa_el_est = el_est{i}; ul_snr_db = snr{i};
-    save(fullfile(out_dir, sprintf('user%d_aoa_est.mat', U(i).uid)), ...
-         'aoa_az_est', 'aoa_el_est', 'ul_snr_db', 'aoa_az_geo', 'aoa_el_geo');
+    % the sample at the report position is the per-report estimate, as with K = 1
+    aoa_az_est = az_est{i}(:, end); aoa_el_est = el_est{i}(:, end); ul_snr_db = snr{i}(:, end);
+    vars = {'aoa_az_est', 'aoa_el_est', 'ul_snr_db', 'aoa_az_geo', 'aoa_el_geo'};
+    if K > 1
+        aoa_az_est_dense = az_est{i}; aoa_el_est_dense = el_est{i}; ul_snr_db_dense = snr{i};
+        vars = [vars, {'aoa_az_est_dense', 'aoa_el_est_dense', 'ul_snr_db_dense'}];
+    end
+    save(fullfile(out_dir, sprintf('user%d_aoa_est.mat', U(i).uid)), vars{:});
 end
 info = struct('array', arr.name, 'boresight_deg', BORESIGHT, 'chunk_snapshots', CHUNK, ...
+              'samples_per_report', K, ...
               'n_subcarriers', N_SC, 'ue_tx_power_dbm', P_UE_DBM, 'bs_noise_figure_db', NF_DB, ...
               'estimator', 'Bartlett beam scan, 4 deg coarse then 0.5 deg', 'users', uids(:)');
 fid = fopen(fullfile(out_dir, sprintf('aoa_est_info_%d-%d.json', min(uids), max(uids))), 'w');

@@ -114,3 +114,31 @@ With a realistic angle estimate the history gain therefore depends on the propag
     \bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{Denser Angle Samples}
+\label{subsec:dense-aoa}
+
+% src: results_of_record/estimated_aoa_2026_12/dense_d5 (MANIFEST "dense angle samples"; run_bs_aoa_from_dataset.m AOA_DENSE = 5; history_mechanism_followup.py --aoa-est-dense last / mean / raw, 20 splits; history_mechanism_deep.py --dense-seq, GRU, five splits; h = 5, multi-antenna, seed-paired Student-t): mixed XGB h0 10.60 (est_multi 10.43), mean -0.43 +- 0.10, raw -1.65 +- 0.08 (15.6 %), h5 -1.38 +- 0.10 (13.0 %), h5 mean -1.24 +- 0.12, h5 + raw -2.00 +- 0.12 (18.9 %); RF 8.86, -0.09 +- 0.08, -1.97 +- 0.08 (22.2 %), -1.11 +- 0.08 (12.5 %), -0.79 +- 0.10, -1.84 +- 0.10 (20.8 %); raw 20/20 splits for both; GRU 9.36, snap_dense -1.97 +- 0.60, full -1.95 +- 0.81, full_dense -2.64 +- 0.92 (28.2 %) to 6.73, 0.20 +- 0.16 below RF full_raw on the same five splits; uniform XGB 33.48, mean +0.03, raw +0.02 +- 0.10, h5 + raw -0.20 +- 0.17; RF 33.39, -0.02, -0.12 +- 0.04, -0.46 +- 0.13; GRU 33.89, +0.22 +- 0.20, +0.06, +0.10 +- 0.35; aoa_dense_error.json (aoa_dense_error.py, pooled): error correlation between samples 0.8 / 3.2 m apart mixed 0.70 / 0.58, uniform 0.60 / 0.59; true azimuth change over a step median 1.42 deg; error of the measured change median 0.44 deg (mixed), 8.89 deg (uniform)
+So far every report carries one angle, measured at the report itself. The BS, however, can estimate the uplink angle more often than a device reports, for instance from every sounding reference signal it receives. To test whether a finer-grained history helps, both macro-cell realizations were given five angle samples per report: four lie evenly on the \SI{4}{\meter} step from the previous report, \SI{0.8}{\meter} apart, and the fifth at the report, all estimated as before on the track of the five-report chunk. RSS and SINR remain one value per report. The new channel realization changes the single-report error only slightly, for XGBoost under mixed propagation from $10.4$ to \SI{10.6}{\meter}, and the history gain at $h=5$ stays $1.4$ and \SI{1.1}{\meter} for the two tree ensembles~(Table~\ref{tab:dense-aoa}).
+
+Under mixed propagation, averaging the five samples into one angle helps little: it lowers the single-report error by \SI{0.43}{\meter} for XGBoost and \SI{0.09}{\meter} for Random Forest, and with history it slightly reduces the gain. The errors of the samples on one step are strongly correlated, $0.70$ between neighbours and still $0.58$ between the first and the last, because the samples share their scatterers, so their mean is little better than a single sample. Unlike the independent error of the angle model, where the mean of a window reproduces the gain~(Section~\ref{subsec:averaging}), averaging is therefore not what these samples offer. Given separately, the same samples lower the single-report error by \SI{1.65}{\meter}, or \SI{16}{\percent}, for XGBoost and by \SI{1.97}{\meter}, or \SI{22}{\percent}, for Random Forest, positive in all $20$ splits: the samples of a single \SI{4}{\meter} step give more than the history of five reports. With both, XGBoost gains \SI{2.0}{\meter} and Random Forest \SI{1.8}{\meter}, $19$ and \SI{21}{\percent}. The GRU, given the dense window of $30$ steps, gains \SI{2.6}{\meter}, or \SI{28}{\percent}, over five splits and reaches \SI{6.7}{\meter}, only \SI{0.2}{\meter} below Random Forest on the same splits, so the samples matter more than the model. A likely reason is that the samples measure how the angle turns along the step, which depends on the range and on the direction of travel, and that the error they share largely cancels in this change: under mixed propagation the measured change over a step is off by a median of \ang{0.44}, against a true change of \ang{1.4}. Under uniform NLOS it is off by \ang{8.9}, more than the change itself, and the dense samples add at most \SI{0.12}{\meter}, for Random Forest, and nothing for XGBoost and the GRU. Where the angle carries information, a denser history thus gives a larger gain than a longer one, provided the samples are kept as a sequence and not averaged.
+
+\begin{table}[h]
+  \centering
+  \caption{Macro cell with five estimated-angle samples per report, multi-antenna devices: single-report error from the sample at the report, and its reduction~(m) with the mean of the five samples, with the five samples kept separately, with the history at $h=5$, and with both. Seed-paired means with \SI{95}{\percent} Student-$t$ intervals over $20$ user splits, five for the GRU.}
+  \label{tab:dense-aoa}
+  \small
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    Propagation & Model & $h=0$ & Mean & Samples & $h=5$ & Both \\
+    \midrule
+    Mixed        & XGBoost       & $10.6$ & $0.43 \pm 0.10$  & $1.65 \pm 0.08$  & $1.38 \pm 0.10$  & $2.00 \pm 0.12$ \\
+                 & Random Forest & $8.9$  & $0.09 \pm 0.08$  & $1.97 \pm 0.08$  & $1.11 \pm 0.08$  & $1.84 \pm 0.10$ \\
+                 & GRU           & $9.4$  & --               & $1.97 \pm 0.60$  & $1.95 \pm 0.81$  & $2.64 \pm 0.92$ \\
+    \midrule
+    Uniform NLOS & XGBoost       & $33.5$ & $-0.03 \pm 0.10$ & $-0.02 \pm 0.10$ & $0.19 \pm 0.16$  & $0.20 \pm 0.17$ \\
+                 & Random Forest & $33.4$ & $0.02 \pm 0.02$  & $0.12 \pm 0.04$  & $0.42 \pm 0.14$  & $0.46 \pm 0.13$ \\
+                 & GRU           & $33.9$ & --               & $-0.22 \pm 0.20$ & $-0.06 \pm 0.15$ & $-0.10 \pm 0.35$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}

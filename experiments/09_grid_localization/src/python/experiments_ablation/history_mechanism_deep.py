@@ -21,6 +21,17 @@ earlier steps. All conditions share the same windows and the same users.
     angle_mean   none; the angle channels are constant at their window mean
     full         all
 
+With --dense-seq (estimated angle with K samples per report, folder
+aoa_est_8x4_d<K>), the window becomes a sequence of (h+1) x K steps: the angle
+channels take each of the K samples on the step into a report, oldest first,
+and the other channels repeat the report's value. Conditions then are
+
+    snap         as above (the per-report window, every channel constant)
+    full         as above (the per-report window, h+1 steps, sample at the report)
+    snap_dense   dense window; only the angle channels of the current report's
+                 K samples keep their real values, everything else is constant
+    full_dense   dense window, all channels real
+
 Protocol is train_deep from model_zoo. With --val-frac 0 (the original runs) the
 checkpoint is selected on test MAE, identically for every condition; with
 --val-frac > 0 it is selected on that share of the training users, held out by user.
@@ -52,6 +63,7 @@ KEEP = {
     'angle_mean': [],
     'full': SIGNAL_COLS,
 }
+DENSE_CONDITIONS = ('snap', 'full', 'snap_dense', 'full_dense')
 
 
 def hold_current(seq, keep, mean_of=()):
@@ -70,6 +82,46 @@ def hold_current(seq, keep, mean_of=()):
             continue
         out[c, :] = seq[c].mean() if name in mean_of else seq[c, -1]
     return out
+
+
+def dense_dataset(base, df, h, dz, de):
+    """Dense copy of `base`: [n_channels, (h+1) * K] windows built from the K angle samples.
+
+    One shadow dataset per sample k (the angle replaced by sample k, derived
+    features recomputed, normalised with base's statistics) gives the window
+    of sample k; the K windows are interleaved so that time runs report by
+    report and, within a report, from the oldest sample to the report itself.
+    """
+    from utils.csi_dataset import DerivedCSI1DDataset, build_derived_features
+    stats = dict(sig_mean=base.sig_mean, sig_std=base.sig_std, stat_mean=base.stat_mean,
+                 stat_std=base.stat_std, targ_mean=base.targ_mean, targ_std=base.targ_std,
+                 speed_mean=base.speed_mean, speed_std=base.speed_std)
+    seqs = []
+    for cz, ce in zip(dz, de):
+        d = df.copy()
+        d['aoa_azimuth'], d['aoa_elevation'] = d[cz], d[ce]
+        ds = DerivedCSI1DDataset(build_derived_features(d), h=h, **stats)
+        if len(ds) != len(base) or any(a['user_id'] != b['user_id'] for a, b in zip(ds.samples, base.samples)):
+            raise RuntimeError(f'dense window alignment broken for {cz}')
+        seqs.append(np.stack([s['seq'] for s in ds.samples]))      # [n, C, L]
+    dense = np.stack(seqs, axis=3)                                 # [n, C, L, K]
+    dense = dense.reshape(dense.shape[0], dense.shape[1], -1)      # report-major, sample-minor
+    new = copy.copy(base)
+    new.samples = [{**s, 'seq': dense[i]} for i, s in enumerate(base.samples)]
+    return new
+
+
+def snap_dense(ds, K):
+    """Dense windows held at the current value except the current report's K angle samples."""
+    angle = [SIGNAL_COLS.index(c) for c in ANGLE_SIDE]
+    new = copy.copy(ds)
+    out = []
+    for s in ds.samples:
+        q = hold_current(s['seq'], [])
+        q[angle, -K:] = s['seq'][angle, -K:]
+        out.append({**s, 'seq': q})
+    new.samples = out
+    return new
 
 
 def conditioned(ds, cond):
@@ -102,6 +154,13 @@ def main():
     ap.add_argument('--aoa-noise-corr', type=float, default=None,
                     help='lag-1 correlation of the AoA error along a walk (AR(1)); '
                          'omit for the original independent error')
+    ap.add_argument('--aoa-source', choices=['geometric', 'est_multi', 'est_all'], default='geometric',
+                    help='geometric angle + noise (default), or the channel-estimated uplink angle '
+                         '(see history_mechanism_followup.py)')
+    ap.add_argument('--aoa-est-subdir', default='aoa_est_8x4',
+                    help='folder of the estimated angle inside the dataset (aoa_est_8x4_d<K> for K samples per report)')
+    ap.add_argument('--dense-seq', action='store_true',
+                    help='with a dense estimate: run snap / full / snap_dense / full_dense on (h+1) x K windows')
     ap.add_argument('--val-frac', type=float, default=0.0,
                     help='share of training users held out (by user) for early stopping; 0 = test users')
     args = ap.parse_args()
@@ -122,6 +181,12 @@ def main():
         data_dir = PROJECT_ROOT / data_dir
     if not data_dir.is_dir():
         raise SystemExit(f'dataset not found: {data_dir}')
+    if args.dense_seq:
+        if args.aoa_source == 'geometric':
+            ap.error('--dense-seq needs an estimated angle (--aoa-source est_multi or est_all)')
+        if set(args.models) & {'mask_aware_cnn', 'cnn_attn'}:
+            ap.error('--dense-seq supports cnn and gru only')
+        args.conditions = list(DENSE_CONDITIONS)
     if BASELINE not in args.conditions:
         args.conditions = [BASELINE] + args.conditions
 
@@ -133,6 +198,11 @@ def main():
                else f'aoa{args.aoa_noise_std:g}n{args.aoa_quant_step:g}q_')
     if args.aoa_noise_corr is not None:
         aoa_tag += f'rho{args.aoa_noise_corr:g}_'
+    if args.aoa_source != 'geometric':
+        aoa_tag = f'aoa{args.aoa_source}_' + (args.aoa_est_subdir.replace('aoa_est_8x4_', '') + '_'
+                                              if args.aoa_est_subdir != 'aoa_est_8x4' else '')
+        if args.dense_seq:
+            aoa_tag += 'denseseq_'
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
                / f'history_mechanism_deep_{aoa_tag}{"valstop_" if args.val_frac > 0 else ""}'
                  f'{data_dir.name}_{"-".join(args.models)}_{run_ts}')
@@ -148,7 +218,10 @@ def main():
             df, _, _ = load_and_prepare_data(data_dir, bs_pos, seed=seed,
                                              single_ant_ratio=Z.SINGLE_ANT_RATIO,
                                              aoa_noise_std_deg=args.aoa_noise_std,
-                                             aoa_quant_step_deg=args.aoa_quant_step)
+                                             aoa_quant_step_deg=args.aoa_quant_step,
+                                             aoa_source=args.aoa_source,
+                                             aoa_est_subdir=args.aoa_est_subdir,
+                                             aoa_est_dense='raw' if args.dense_seq else 'last')
         else:
             df = prepare_correlated(data_dir, bs_pos, seed, Z.SINGLE_ANT_RATIO,
                                     args.aoa_noise_std, args.aoa_quant_step, args.aoa_noise_corr)
@@ -170,6 +243,15 @@ def main():
                 data[masked] = Z.make_datasets(df_tr, df_te, h)
                 if df_val is not None:
                     vdata[masked] = Z.make_datasets(df_tr, df_val, h)[1]
+        dense = {}
+        if args.dense_seq:
+            from utils.csi_dataset import dense_angle_cols
+            dz, de = dense_angle_cols(df)
+            K = len(dz)
+            tr0, te0 = data[False]
+            dense = {'tr': dense_dataset(tr0, df_tr, h, dz, de), 'te': dense_dataset(te0, df_te, h, dz, de)}
+            if df_val is not None:
+                dense['va'] = dense_dataset(vdata[False], df_val, h, dz, de)
         tr, te = next(iter(data.values()))
         ts, tm = tr.targ_std, tr.targ_mean
         _, Y, uid, _, ant = Z.flatten(te)
@@ -177,15 +259,21 @@ def main():
         log('=' * 84)
         log(f'SEED {seed}: {len(te):,} test windows')
         for cond in args.conditions:
-            cond_data = {k: (conditioned(a, cond), conditioned(b, cond)) for k, (a, b) in data.items()}
+            if cond in ('snap_dense', 'full_dense'):
+                f = (lambda d: snap_dense(d, K)) if cond == 'snap_dense' else (lambda d: d)
+                cond_data = {False: (f(dense['tr']), f(dense['te']))}
+                cond_val = f(dense['va']) if 'va' in dense else None
+            else:
+                cond_data = {k: (conditioned(a, cond), conditioned(b, cond)) for k, (a, b) in data.items()}
+                cond_val = None
             for name in args.models:
                 t0 = time.time()
                 tr_c, te_c = cond_data[name == 'mask_aware_cnn']
                 torch.manual_seed(seed)
                 np.random.seed(seed)
                 net = Z.build_net(name, h)
-                va_c = (conditioned(vdata[name == 'mask_aware_cnn'], cond)
-                        if vdata else None)
+                va_c = (cond_val if cond in ('snap_dense', 'full_dense') else
+                        conditioned(vdata[name == 'mask_aware_cnn'], cond) if vdata else None)
                 pred = Z.train_deep(net, tr_c, te_c, ts, tm, device, name=name, epochs=epochs,
                                     val_ds=va_c)
                 groups, _ = D.per_group_metrics(pred, true, ant, uid)
@@ -218,10 +306,12 @@ def main():
 
     results = {
         'meta': {'dataset': data_dir.name, 'val_frac': args.val_frac, 'h': h, 'seeds': args.seeds, 'models': args.models,
-                 'conditions': {c: KEEP[c] for c in args.conditions}, 'baseline': BASELINE,
+                 'conditions': {c: KEEP.get(c, 'dense window, see docstring') for c in args.conditions}, 'baseline': BASELINE,
                  'epochs': epochs, 'device': str(device),
                  'aoa_noise_std_deg': args.aoa_noise_std, 'aoa_quant_step_deg': args.aoa_quant_step,
                  'aoa_noise_lag1_corr': args.aoa_noise_corr,
+                 'aoa_source': args.aoa_source, 'aoa_est_subdir': args.aoa_est_subdir,
+                 'dense_seq': args.dense_seq,
                  'interval': 'Student-t 95% over seed-paired differences',
                  'protocol': 'macro-cell protocol: unseen-user split; channels without history are '
                              'held at their current value; early stopping on test MAE, as in model_zoo',
