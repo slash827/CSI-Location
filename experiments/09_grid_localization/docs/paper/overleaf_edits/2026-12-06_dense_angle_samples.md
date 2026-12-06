@@ -4,10 +4,10 @@ New experiment: five channel-estimated angle samples per report instead of one (
 
 | File | Change |
 |---|---|
-| `8_results_no_gain.tex` | New subsection VII-F "Denser Angle Samples" (`subsec:dense-aoa`) after Table VII, with Table `tab:dense-aoa`. Under mixed propagation, averaging the samples gives at most 0.43 m; kept separately they give 1.65 m (XGBoost, 16 %) and 1.97 m (Random Forest, 22 %), more than five reports of history (1.38 / 1.11 m); both together 2.00 / 1.84 m; GRU 2.64 m over five splits. Sample errors correlate 0.70 to 0.58 within a step; the angle change over a step is measured to a median 0.44° (true change 1.4°) under mixed propagation and 8.9° under uniform NLOS, where the samples add nothing. |
+| `8_results_no_gain.tex` | New subsection VII-F "Denser Angle Samples" (`subsec:dense-aoa`) after Table VII, with Table `tab:dense-aoa`. Under mixed propagation, averaging the samples gives at most 0.43 m; kept separately they give 1.65 m (XGBoost, 16 %) and 1.97 m (Random Forest, 22 %), more than five reports of history (1.38 / 1.11 m); both together 2.00 / 1.84 m; GRU (20 splits) 1.62 m from the samples, 1.60 m from history, 2.26 m (25 %) from both, 0.1 to 0.2 m below Random Forest. Sample errors correlate 0.70 to 0.58 within a step; the angle change over a step is measured to a median 0.44° (true change 1.4°) under mixed propagation and 8.9° under uniform NLOS, where the samples add nothing. |
 | `11_discussion.tex` | One sentence in "Practical case": angle samples between reports, kept as a sequence, give the tree ensembles 16 to 22 % from one step against 12 to 13 % from five reports of history. |
 | `12_limitations.tex` | One sentence: the dense samples are spaced in distance, not time, share the scatterers of their chunk, and come without denser RSS and SINR. |
 
-The GRU row has five splits; 15 more splits are running and the row will be updated with 20.
+The mixed GRU row was first written with five splits and updated the same day to 20 (15 more seeds, `dense_d5/mixed_gru_seeds15`); the uniform GRU row has five.
 
 Upload: `docs/_local/uploads/upload_6.12.26/` (3 `.tex` files, with `CHANGES.md`).

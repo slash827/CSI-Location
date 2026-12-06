@@ -453,12 +453,12 @@ Multi-antenna, error (m) and change against the single-sample h = 0 error (m, ne
 |---|---|---|---|---|---|---|---|
 | mixed | XGBoost | 10.60 | −0.43 ± 0.10 (18/20) | −1.65 ± 0.08 (20/20) | −1.38 ± 0.10 | −1.24 ± 0.12 | −2.00 ± 0.12 |
 | mixed | RF | 8.86 | −0.09 ± 0.08 (12/20) | −1.97 ± 0.08 (20/20) | −1.11 ± 0.08 | −0.79 ± 0.10 | −1.84 ± 0.10 |
-| mixed | GRU (5) | 9.36 | – | −1.97 ± 0.60 (5/5) | −1.95 ± 0.81 | – | −2.64 ± 0.92 (5/5) |
+| mixed | GRU (20) | 9.06 | – | −1.62 ± 0.19 (20/20) | −1.60 ± 0.21 (20/20) | – | −2.26 ± 0.25 (20/20) |
 | uniform | XGBoost | 33.48 | +0.03 ± 0.10 | +0.02 ± 0.10 | −0.19 ± 0.16 | −0.18 ± 0.20 | −0.20 ± 0.17 |
 | uniform | RF | 33.39 | −0.02 ± 0.02 | −0.12 ± 0.04 (19/20) | −0.42 ± 0.14 | −0.42 ± 0.14 | −0.46 ± 0.13 |
 | uniform | GRU (5) | 33.89 | – | +0.22 ± 0.20 | +0.06 ± 0.15 | – | +0.10 ± 0.35 |
 
-On the GRU's five seeds under mixed propagation, `full_dense` (6.73 m) is 0.20 ± 0.16 m below RF `full_raw` (5/5) and 0.05 ± 0.12 m below RF `snap_raw`. `aoa_dense_error.json` (`src/python/experiments_ablation/aoa_dense_error.py`, multi-antenna users, pooled): single-sample azimuth error median / p90 mixed 1.5° / 41.4°, uniform 17.1° / 46.2°; error correlation between samples 1 / 2 / 3 / 4 apart (0.8-3.2 m) mixed 0.70 / 0.63 / 0.59 / 0.58, uniform 0.60 / 0.59 / 0.59 / 0.59; true azimuth change over a step median 1.42°, error of the measured change (last minus first sample) median 0.44° (p90 35.0°) mixed, 8.89° (p90 49.7°) uniform.
+Mixed GRU: 20 seeds = `mixed_gru_5seeds` (42 1 7 13 99, 2026-12-05_23-19-56; on these alone h = 0 9.36, `full_dense` −2.64 ± 0.92) + `mixed_gru_seeds15` (the other 15 tree seeds, `--seeds 3 11 ... 71`, 2026-12-06_09-12-30). Over the 20 seeds `full_dense` (6.80 m) is 0.23 ± 0.13 m below RF `full_raw` (17/20) and 0.10 ± 0.13 m below RF `snap_raw` (15/20), and 1.81 ± 0.15 m below XGBoost `full_raw`. Uniform GRU: five seeds only. `aoa_dense_error.json` (`src/python/experiments_ablation/aoa_dense_error.py`, multi-antenna users, pooled): single-sample azimuth error median / p90 mixed 1.5° / 41.4°, uniform 17.1° / 46.2°; error correlation between samples 1 / 2 / 3 / 4 apart (0.8-3.2 m) mixed 0.70 / 0.63 / 0.59 / 0.58, uniform 0.60 / 0.59 / 0.59 / 0.59; true azimuth change over a step median 1.42°, error of the measured change (last minus first sample) median 0.44° (p90 35.0°) mixed, 8.89° (p90 49.7°) uniform.
 
 ### estimated_aoa_2026_12 additions (2026-12-05)
 
