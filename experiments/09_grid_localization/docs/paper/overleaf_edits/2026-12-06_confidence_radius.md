@@ -8,7 +8,7 @@ The confidence-radius experiment (`src/python/experiments_ablation/confidence_ra
 | `1_introduction.tex` | Contribution (i) adds the calibrated 90 % radius narrowed by 13 to 17 %. |
 | `11_discussion.tex` | "Practical case": one sentence on the narrower radius and the 25 to 31 % smaller search area. |
 | `12_limitations.tex` | New short paragraph "Confidence radius": five splits, same simulated realization, single-antenna coverage short of the target. |
-| `13_conclusion.tex` | Result sentence added to the first paragraph; the confidence-radius follow-up removed ("Five follow-ups" to "Four follow-ups"). |
+| `13_conclusion.tex` | Result sentence added to the first paragraph; the confidence-radius follow-up removed and replaced by a hierarchical classifier on the 25×25 grid (block classifier, then a classifier within the block, against regression with history), so the count stays at "Five follow-ups". |
 | `0_abstract.tex` | One clause on the radius (the abstract is not compiled). |
 | `reference.bib` | Four new entries: `3gpp23032` (TS 23.032 V19.0.0, read from the ETSI PDF), `android_location_accuracy`, `barber2021jackknife` and `lei2018conformal` (volume, issue and pages checked against Crossref). |
 

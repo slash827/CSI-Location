@@ -38,6 +38,7 @@ Confidence radius, open after the submission: single-antenna coverage below 90 %
 - [ ] `history_mechanism_deep.py` exits with code 127 after saving (also without `--dense-seq`; `main()` returns 0); find the cause at interpreter shutdown.
 - [ ] Measured AoA traces, to test the simulated angle estimate (conclusion follow-up).
 - [ ] Variable step length or sampling rate, to separate the number of reports from the distance covered.
+- [ ] Hierarchical classifier on the 25x25 grid (conclusion follow-up): a block classifier (for instance 5x5 blocks of 5x5 cells) and a within-block classifier, with and without history, against regression on the same data and splits, scored by Euclidean error. Check the block-boundary errors (soft routing over the top blocks, or overlapping blocks), the quantization floor of predicting cell centers, and whether the gain comes from keeping ambiguous positions (range ring) as separate candidates.
 - [ ] A fully shared environment, including small-scale fading, and the same test on the controlled grid.
 - [ ] External dataset with heterogeneous UE device classes (future work).
 - [ ] Repository: archive the older studies (`experiments/07_*`, `experiments/08_*`, `ml_training/`) under an archive folder; refresh `docs/status/PLAN_AND_CHECKLIST.md` or archive it.
