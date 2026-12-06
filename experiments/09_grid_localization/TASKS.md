@@ -20,9 +20,13 @@ Status as of 2026-12-06. The tracker for January to March 2026 (phases 1 to 6) i
 - [x] Dense angle samples (five per report): MATLAB `AOA_DENSE`, tree ensembles with the mean and with the raw samples (20 splits), GRU on the dense sequence (20 splits mixed, five uniform). New Section VII-F with Table VIII, one sentence each in IX and IX-A (`overleaf_edits/2026-12-06_dense_angle_samples.md`, records `estimated_aoa_2026_12/dense_d5`, commits `d52804e`, `f43f1f8`; upload `upload_6.12.26`, compiled and checked).
 - [x] 2026-12-06: full number check (`docs/paper/number_check_2026-12-06.md`): all results tables recomputed from the records, every text number matched against its source comment; one correction in III-C (Δt range), upload `upload_6.12.26b`.
 - [x] Uploads `upload_6.12.26b` (III-C fix) and `upload_6.12.26c` ("center" spelling, confidence-radius follow-up in X, auxiliary loss term in Appendix B) compiled; Overleaf source identical to the repository (19 files), PDF without `??`, broken `ef` or `pending` (commit `d745388`).
+- [x] Confidence radius (R90): `confidence_radius.py` with XGBoost, Random Forest and the GRU, five splits, uniform NLOS and mixed (`results_of_record/confidence_radius_2026_12`). Moved from future work to a new Section IV-G with Table `tab:confidence-radius`; contribution (i), Discussion, Limitations, Conclusion and abstract updated; four new references (`overleaf_edits/2026-12-06_confidence_radius.md`).
+- [ ] Upload `upload_6.12.26d` (6 `.tex` files and `reference.bib`), compile, check the PDF (IV-G, its table, the four new references).
 - [ ] Author review: Section IV-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VII-E and VII-F; read VII-F once in the PDF.
 - [ ] Optional: unused `figures/fig_blocked_by_width.pdf` (no longer referenced; archive it, also on Overleaf).
 - [ ] 2026-12-07: submit.
+
+Confidence radius, open after the submission: single-antenna coverage below 90 % (more splits, or calibration per environment); a radius for the estimated angle and with TA.
 
 ## Open, after the submission
 

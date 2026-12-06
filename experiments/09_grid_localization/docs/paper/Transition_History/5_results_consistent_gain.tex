@@ -1,7 +1,7 @@
 \section{Results: A Consistent Gain from History}
 \label{sec:results-gain}
 
-In this section, we show that history lowers the error of the best model in every study and setting, except for single-antenna devices in the macro cell. Section~\ref{subsec:error-levels} sets out the error levels of the three studies; Sections~\ref{subsec:gain-grid}--\ref{subsec:gain-macro} then present the gain in the controlled grid, the $25\times25$ runs, and the macro cell, Section~\ref{subsec:robustness} tests it under changed propagation and with no interfering BSs, and Section~\ref{subsec:gain-ta} adds a measured range.
+In this section, we show that history lowers the error of the best model in every study and setting, except for single-antenna devices in the macro cell. Section~\ref{subsec:error-levels} sets out the error levels of the three studies; Sections~\ref{subsec:gain-grid}--\ref{subsec:gain-macro} then present the gain in the controlled grid, the $25\times25$ runs, and the macro cell, Section~\ref{subsec:robustness} tests it under changed propagation and with no interfering BSs, Section~\ref{subsec:gain-ta} adds a measured range, and Section~\ref{subsec:confidence-radius} shows that history also narrows the radius within which the true position lies in \SI{90}{\percent} of reports.
 
 \subsection{Error Levels Across the Studies}
 \label{subsec:error-levels}
@@ -139,6 +139,39 @@ Part of this gain comes from the history of the TA itself, since a change of TA 
     GRU                  & $11.0$ & $1.96 \pm 0.48$ & $10.6$ & $1.89 \pm 0.39$ \\
     1D-CNN               & $11.8$ & $2.53 \pm 1.32$ & $11.3$ & $2.50 \pm 0.63$ \\
     1D-CNN + attention   & $11.8$ & $2.41 \pm 0.52$ & $11.9$ & $2.88 \pm 0.48$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{A Narrower Confidence Radius}
+\label{subsec:confidence-radius}
+
+% src: Android Location.getAccuracy() reference ("horizontal accuracy radius ... at the 68th percentile confidence level"; read 2026-12-06); 3GPP TS 23.032 V19.0.0 Sec. 5 (shape list), 5.2 (point with uncertainty circle, distance r), 5.3 ("The confidence level with which the position of a target entity is included within this set of points is also included with this shape"), 6.5 (confidence as a percentage); 47 CFR 9.10(i)(2)(i) as in Section I
+A position estimate is more useful with a statement of how far it may be off. A phone reports its satellite position with a horizontal accuracy, the radius within which the true position lies with a probability of \SI{68}{\percent}~\cite{android_location_accuracy}, which map applications draw as a circle around the estimate. 3GPP describes a location estimate as a point with an uncertainty circle or an uncertainty ellipse, the latter together with the confidence, as a percentage, that the UE lies inside it~\cite{3gpp23032}. The emergency-call requirement of Section~\ref{sec:introduction}, \SI{50}{\meter} for \SI{80}{\percent} of calls~\cite{cfr47_9_10}, is itself a bound on such a radius. A smaller radius at the same confidence means a smaller area to search for an emergency caller, and fewer false alarms when a device is tested against a geofence. We therefore asked whether history also narrows the radius that contains the true position in \SI{90}{\percent} of reports~(R90), and not only the mean error.
+
+% src: results_of_record/confidence_radius_2026_12/{xgboost,random_forest,gru}_{uniform,mixed}.json (MANIFEST "confidence_radius_2026_12"; confidence_radius.py --folds 3 --quantile 0.9, seeds 42 1 7 13 99; angle model; h = 5; multi-antenna fixed R90 h0/h5, coverage h0/h5, seed-paired narrowing Student-t): uniform XGB 36.06/30.12, 90.5/90.6, 5.94 +- 0.37 (16.5 %); RF 36.23/31.34, 90.3/90.8, 4.89 +- 0.44 (13.5 %); GRU 38.01/31.76, 90.9/91.0, 6.25 +- 1.34 (16.4 %); mixed XGB 33.31/28.06, 89.8/90.2, 5.25 +- 0.40 (15.8 %); RF 33.06/28.59, 90.3/90.6, 4.48 +- 0.37 (13.5 %); GRU 34.73/28.90, 90.5/90.7, 5.83 +- 0.72 (16.8 %); all 5/5 splits; lowest split coverage 87.3 %; MAE h0/h5 uniform XGB 18.89/15.65, RF 18.83/16.04, GRU 19.41/16.02, mixed 17.75/14.88, 17.26/14.89, 17.88/14.71 (relative 13.7-17.7 %); area 1 - (R_h5/R_h0)^2 = 25-31 %; single-antenna R90 50.75-60.36, narrowing -1.81 to +1.72 (XGB mixed +1.72 +- 0.75, 5/5; others span zero), coverage 84.3-91.4 %, single splits down to 65 %; adaptive: Spearman radius-error multi 0.10-0.23, h = 5 mean radius within 0.40 m of the fixed one, coverage 90.5-91.6 %
+For each device group, the radius was set to the \SI{90}{\percent} quantile of the errors on training users that the model had not seen, obtained by refitting it on two of three folds of the training users, split by user, and predicting the third~\cite{lei2018conformal,barber2021jackknife}. The model trained on all training users, as everywhere in this report, was then tested with this radius on the test users, so the radius is set without them and its coverage on them is measured rather than assumed. The test was run for XGBoost, Random Forest and the GRU at $h=0$ and $h=5$, over five user splits; for the GRU, $h=0$ is the matched reference of Section~\ref{subsec:gain-macro}, the $h=5$ network given the current report in every slot. On these splits the mean errors are close to those over $20$ splits, for instance $18.9$ and \SI{15.7}{\meter} for XGBoost under uniform NLOS against $18.7$ and \SI{15.6}{\meter}~(Section~\ref{subsec:gain-macro}).
+
+For multi-antenna devices, history narrows the radius with all three models and under both propagation settings, by $4.5$ to \SI{6.3}{\meter}, or $13$ to \SI{17}{\percent}, in every split~(Table~\ref{tab:confidence-radius}), and the coverage stays at $90$ to \SI{91}{\percent}, no split falling below \SI{87}{\percent}. Under uniform NLOS the XGBoost radius falls from $36.1$ to \SI{30.1}{\meter}, and the area of the circle shrinks by $25$ to \SI{31}{\percent} across the six cases. The radius narrows by about the same share as the mean error falls, $14$ to \SI{18}{\percent}, so history lowers the large errors in proportion and not only the typical ones. For single-antenna devices the radius, $51$ to \SI{60}{\meter}, does not narrow, except by \SI{1.7}{\meter} for XGBoost under mixed propagation, which matches their small or absent gain in mean error~(Sections~\ref{subsec:gain-macro} and~\ref{subsec:robustness}). Their coverage averages $84$ to \SI{91}{\percent} and falls short of the target in all but one of the twelve cases, because each split holds few single-antenna test users and a radius calibrated on other users transfers less well to them.
+
+A radius sized for each report was no better than one radius per device group. It was predicted by a quantile regression of the out-of-fold error on the same input, with XGBoost, and scaled so that \SI{90}{\percent} of the out-of-fold errors fall inside~\cite{lei2018conformal}. Its rank correlation with the error of multi-antenna devices is only $0.10$ to $0.23$, and at $h=5$ its mean lies within \SI{0.4}{\meter} of the fixed radius. The input therefore says little about how large the error of a given report will be, beyond the device group, and history narrows the radius by lowering the errors themselves.
+
+\begin{table}[h]
+  \centering
+  \caption{Macro cell, multi-antenna devices: radius containing the true position in \SI{90}{\percent} of reports~(R90, m), calibrated per device group on out-of-fold errors of the training users, at $h=0$ and $h=5$, its narrowing with history, and its coverage on the test users at $h=0$ and $h=5$. Seed-paired means with \SI{95}{\percent} Student-$t$ intervals over five user splits; every split narrows.}
+  \label{tab:confidence-radius}
+  \small
+  \begin{tabular}{@{}llrrrr@{}}
+    \toprule
+    Propagation & Model & R90, $h=0$ & R90, $h=5$ & Narrowing & Coverage~(\%) \\
+    \midrule
+    Uniform NLOS & XGBoost       & $36.1$ & $30.1$ & $5.94 \pm 0.37$ & $90.5$ / $90.6$ \\
+                 & Random Forest & $36.2$ & $31.3$ & $4.89 \pm 0.44$ & $90.3$ / $90.8$ \\
+                 & GRU           & $38.0$ & $31.8$ & $6.25 \pm 1.34$ & $90.9$ / $91.0$ \\
+    \midrule
+    Mixed        & XGBoost       & $33.3$ & $28.1$ & $5.25 \pm 0.40$ & $89.8$ / $90.2$ \\
+                 & Random Forest & $33.1$ & $28.6$ & $4.48 \pm 0.37$ & $90.3$ / $90.6$ \\
+                 & GRU           & $34.7$ & $28.9$ & $5.83 \pm 0.72$ & $90.5$ / $90.7$ \\
     \bottomrule
   \end{tabular}
 \end{table}

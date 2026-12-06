@@ -497,3 +497,24 @@ Mixed GRU: 20 seeds = `mixed_gru_5seeds` (42 1 7 13 99, 2026-12-05_23-19-56; on 
 | uniform | CNN | 19.60 | 3.77 ± 1.19 | 3.43 ± 1.06 | 1.97 ± 0.88 |
 | mixed | GRU | 18.36 | 3.76 ± 1.12 | 4.23 ± 1.37 | 4.20 ± 0.93 |
 | mixed | CNN | 18.51 | 3.66 ± 0.91 | 3.85 ± 0.97 | 2.52 ± 0.53 |
+
+## confidence_radius_2026_12 — per-report confidence radius (R90) at h = 0 and h = 5 (2026-12-06)
+
+`src/python/experiments_ablation/confidence_radius.py --model {xgboost,random_forest,gru} --seeds 42 1 7 13 99 --folds 3 --quantile 0.9`, macro cell, angle model (geometric + 4° noise + 5° codebook), h = 5. Files `{xgboost,random_forest,gru}_{uniform,mixed}.json`. Sources: `results/notebook_experiments/multi_user_poc/confidence_radius_q0.9_[random_forest_|gru_]<dataset>_<ts>` with ts 2026-12-06_14-57-23 (XGBoost), 15-50-11 (Random Forest), 16-23-53 (GRU; the 15-50-11 and 16-10-37 GRU folders are a failed run and a smoke test).
+
+Method. The position model is trained on all training users with the report's settings, so its test errors are those of the report (XGBoost uniform multi h = 0 / h = 5: 18.89 / 15.65 m on these five splits, against 18.74 / 15.59 over 20). For the GRU, h = 0 is the h = 5 network given the current report in every slot (`history_mechanism_deep.conditioned(..., 'snap')`). Out-of-fold errors of the training users come from three folds split by user. Fixed radius: per device group, the conformal 90 % quantile of the out-of-fold errors. Adaptive radius: XGBoost `reg:quantileerror` (alpha 0.9, 100 trees, depth 4) of the out-of-fold error on the same features, scaled per group so that 90 % of the out-of-fold errors fall inside. Narrowing is seed-paired (h = 0 minus h = 5 mean radius), Student-t 95 %.
+
+Multi-antenna, fixed radius (m), coverage on test users (%), five splits:
+
+| Run | Model | MAE h0 / h5 | R90 h0 / h5 | coverage h0 / h5 (min split) | narrowing (splits > 0) | adaptive R90 h5, coverage | adaptive Spearman h0 / h5 |
+|---|---|---|---|---|---|---|---|
+| uniform | XGBoost | 18.89 / 15.65 | 36.06 / 30.12 | 90.5 / 90.6 (87.3) | 5.94 ± 0.37, 16.5 % (5/5) | 30.28, 91.1 | 0.12 / 0.17 |
+| uniform | RF | 18.83 / 16.04 | 36.23 / 31.34 | 90.3 / 90.8 (87.5) | 4.89 ± 0.44, 13.5 % (5/5) | 31.74, 91.6 | 0.14 / 0.15 |
+| uniform | GRU | 19.41 / 16.02 | 38.01 / 31.76 | 90.9 / 91.0 (90.1) | 6.25 ± 1.34, 16.4 % (5/5) | 31.96, 91.6 | 0.10 / 0.18 |
+| mixed | XGBoost | 17.75 / 14.88 | 33.31 / 28.06 | 89.8 / 90.2 (88.4) | 5.25 ± 0.40, 15.8 % (5/5) | 27.82, 90.5 | 0.22 / 0.23 |
+| mixed | RF | 17.26 / 14.89 | 33.06 / 28.59 | 90.3 / 90.6 (88.9) | 4.48 ± 0.37, 13.5 % (5/5) | 28.26, 90.7 | 0.20 / 0.21 |
+| mixed | GRU | 17.88 / 14.71 | 34.73 / 28.90 | 90.5 / 90.7 (88.4) | 5.83 ± 0.72, 16.8 % (5/5) | 28.59, 90.8 | 0.20 / 0.21 |
+
+Single-antenna, fixed radius: uniform XGBoost 56.66 / 56.96, −0.31 ± 2.00 (2/5), coverage 87.9 / 87.6; RF 55.99 / 56.91, −0.92 ± 2.46 (2/5), 84.7 / 86.6; GRU 58.55 / 60.36, −1.81 ± 1.72 (0/5), 85.3 / 84.3; mixed XGBoost 52.47 / 50.75, +1.72 ± 0.75 (5/5), 89.0 / 89.4; RF 52.16 / 52.54, −0.38 ± 1.21 (2/5), 88.4 / 91.4; GRU 55.36 / 55.16, +0.21 ± 2.79 (3/5), 86.4 / 85.6. Single splits reach 65 % coverage (GRU), since each split has few single-antenna test users.
+
+Derived for the text: circle area at h = 5 is 25-31 % smaller (1 − (R_h5 / R_h0)², from the mean radii); relative mean-error reduction 13.7-17.7 % (from the mean MAEs); adaptive h = 5 mean radius within 0.40 m of the fixed one.
