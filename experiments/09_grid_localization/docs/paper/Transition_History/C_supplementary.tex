@@ -146,7 +146,7 @@ Figure~\ref{fig:history-by-group} shows how the macro-cell gain builds with hist
 % src: figure_scripts/python/make_figures.py history_by_group(); history_sweep_all_models_summary.json
 
 % src: results_of_record/valstop_2026_12/depths_{uniform,mixed} (seed_repeats_all_models.py --models gru cnn --depths 0 5 10 20 --val-frac 0.1; five splits; multi-antenna, seed-paired Student-t; MANIFEST "valstop_2026_12 additions: history depth")
-The curves of Figure~\ref{fig:history-by-group} come from one split, and the neural models in it stopped training on the test users. Table~\ref{tab:supp-depth-valstop} repeats the depth sweep for the GRU and the 1D-CNN over five splits with stopping on held-out training users. The GRU keeps gaining up to $20$ reports, while the 1D-CNN gains most at five to ten reports and less at twenty.
+The curves of Figure~\ref{fig:history-by-group} come from one split, and the neural models in it stopped training on the test users. Table~\ref{tab:supp-depth-valstop} repeats the depth sweep for the GRU and the 1D-CNN over five splits with stopping on held-out training users. The GRU keeps gaining up to $h=20$, while the 1D-CNN gains most at $h=5$ to $10$ and less at $h=20$.
 
 \par\medskip\noindent\begin{minipage}{\textwidth}
   \centering
