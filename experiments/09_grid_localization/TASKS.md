@@ -1,6 +1,6 @@
 # Experiment 09: Task Tracker
 
-Status as of 2026-12-06. The tracker for January to March 2026 (phases 1 to 6) is archived in `docs/archive/plans/TASKS_2026-01_to_2026-03.md`; the October controlled-grid plan is `docs/status/PLAN_AND_CHECKLIST.md`.
+Status as of 2026-12-07. The tracker for January to March 2026 (phases 1 to 6) is archived in `docs/archive/plans/TASKS_2026-01_to_2026-03.md`; the October controlled-grid plan is `docs/status/PLAN_AND_CHECKLIST.md`.
 
 **Current goal:** the BIU version of the report "Using Channel History to Improve UE Localization Accuracy in Single-Base-Station 5G Networks" (`docs/paper/Transition_History/`), due 2026-12-07. Every number comes from `docs/results_of_record/` (see `MANIFEST.md`); every Overleaf change is logged in `docs/paper/overleaf_edits/`.
 
@@ -24,11 +24,11 @@ ef` or `pending` (commit `d745388`).
 - [x] Confidence radius (R90): `confidence_radius.py` with XGBoost, Random Forest and the GRU, five splits, uniform NLOS and mixed (`results_of_record/confidence_radius_2026_12`). Moved from future work to a new Section IV-G with Table `tab:confidence-radius`; contribution (i), Discussion, Limitations, Conclusion and abstract updated; four new references (`overleaf_edits/2026-12-06_confidence_radius.md`).
 - [x] Upload `upload_6.12.26d` (6 `.tex` files and `reference.bib`), compiled 2026-12-06: Overleaf source identical to the repository (19 files); PDF 43 pages, IV-G with Table V on pages 18-19, four new references resolved, no `??`, `[?]`, broken `ef` or `pending`. Pushed through `b39c2b9`.
 - [x] Second Gemini chat reviewed upload 6.12.26d (`data/independent_reviewes/new_round3.md`): all points answered in the text (III-G auxiliary output, VII-F GRU reference, VII roadmap, VII-F in contributions and conclusion, VII-D scope, IV-G scoping and calibration wording, US spelling); log `overleaf_edits/2026-12-06_gemini_new_round3.md`.
-- [x] Upload `upload_6.12.26e` (6 `.tex` files), compiled 2026-12-07: Overleaf source identical to the repository (19 files); PDF 43 pages, all review fixes present, no `??`, `[?]`, broken `ef`, `pending` or UK spellings. This is the PDF to submit.
+- [x] Upload `upload_6.12.26e` (6 `.tex` files), compiled 2026-12-07: Overleaf source identical to the repository (19 files); PDF 43 pages, all review fixes present, no `??`, `[?]`, broken `ef`, `pending` or UK spellings; superseded by `upload_7.12.26`.
 - [x] Proofreading pass, section by section, approved round by round (2026-12-07): wording, grammar and consistency fixes, 18 footnotes for telecom terms, an abbreviations page; no numbers changed (`overleaf_edits/2026-12-07_proofreading.md`).
 - [x] Upload `upload_7.12.26` (15 files, including the new `abbreviations.tex` and `main.tex`), compiled 2026-12-07: Overleaf source identical to the repository (20 files; unused figure deleted there too); PDF 45 pages, abbreviations on page 4 and in the contents, footnotes in place, Tables I-XX unchanged, no `??`, `[?]`, broken `ef` or `pending`. This is the PDF to submit.
 - [ ] Author review: Section IV-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VII-E and VII-F; read VII-F once in the PDF.
-- [x] Unused `figures/fig_blocked_by_width.pdf` (referenced by no `.tex` file) archived to `docs/archive/figures/report_unused_2026-12/` (2026-12-07); `make_figures_followup.py` still regenerates it. Delete it on Overleaf too (optional; it does not affect the PDF).
+- [x] Unused `figures/fig_blocked_by_width.pdf` (referenced by no `.tex` file) archived to `docs/archive/figures/report_unused_2026-12/` (2026-12-07); `make_figures_followup.py` still regenerates it. Deleted on Overleaf as well (2026-12-07).
 - [ ] 2026-12-07: submit.
 
 Confidence radius, open after the submission: single-antenna coverage below 90 % (more splits, or calibration per environment); a radius for the estimated angle and with TA, including whether a per-report radius helps there (LOS against NLOS).
