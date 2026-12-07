@@ -25,6 +25,8 @@ ef` or `pending` (commit `d745388`).
 - [x] Upload `upload_6.12.26d` (6 `.tex` files and `reference.bib`), compiled 2026-12-06: Overleaf source identical to the repository (19 files); PDF 43 pages, IV-G with Table V on pages 18-19, four new references resolved, no `??`, `[?]`, broken `ef` or `pending`. Pushed through `b39c2b9`.
 - [x] Second Gemini chat reviewed upload 6.12.26d (`data/independent_reviewes/new_round3.md`): all points answered in the text (III-G auxiliary output, VII-F GRU reference, VII roadmap, VII-F in contributions and conclusion, VII-D scope, IV-G scoping and calibration wording, US spelling); log `overleaf_edits/2026-12-06_gemini_new_round3.md`.
 - [x] Upload `upload_6.12.26e` (6 `.tex` files), compiled 2026-12-07: Overleaf source identical to the repository (19 files); PDF 43 pages, all review fixes present, no `??`, `[?]`, broken `ef`, `pending` or UK spellings. This is the PDF to submit.
+- [x] Proofreading pass, section by section, approved round by round (2026-12-07): wording, grammar and consistency fixes, 18 footnotes for telecom terms, an abbreviations page; no numbers changed (`overleaf_edits/2026-12-07_proofreading.md`).
+- [ ] Upload `upload_7.12.26` (15 files, including the new `abbreviations.tex` and `main.tex`), compile, check the PDF.
 - [ ] Author review: Section IV-F wording (16 to 24 % with TA against 0.6 m from the channel history alone); placement of VII-E and VII-F; read VII-F once in the PDF.
 - [x] Unused `figures/fig_blocked_by_width.pdf` (referenced by no `.tex` file) archived to `docs/archive/figures/report_unused_2026-12/` (2026-12-07); `make_figures_followup.py` still regenerates it. Delete it on Overleaf too (optional; it does not affect the PDF).
 - [ ] 2026-12-07: submit.

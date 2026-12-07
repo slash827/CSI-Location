@@ -6,7 +6,7 @@ Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell 
 
 \begin{table}[h]
   \centering
-  \caption{Macro-cell model configurations.}
+  \caption{Model configurations: macro-cell estimators, and the models of the shared-environment and device studies.}
   \label{tab:hyperparameters}
   \small
   \begin{tabularx}{\textwidth}{@{}lX@{}}
@@ -20,7 +20,7 @@ Table~\ref{tab:hyperparameters} lists the configuration of the seven macro-cell 
     Mask-aware 1D-CNN & As the 1D-CNN, with an additional AoA-validity input channel; $66{,}596$ parameters \\
     1D-CNN + attention & As the 1D-CNN, followed by a four-head temporal self-attention block with learned positional embeddings; $199{,}748$ parameters \\
     GRU & Two recurrent layers of $128$ units, dropout $0.30$, a $256$-unit shared trunk, and the same three heads; $254{,}468$ parameters \\
-    Neural training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-2}$, batch size $512$, Huber loss on position and speed with weights $1.0$ and $0.2$, plus $0.05$ times the mean output of the auxiliary head, which is not used in evaluation, at most $60$ epochs, early stopping after $8$ epochs without improvement on \SI{10}{\percent} of the training users, held out by user \\
+    Neural training & AdamW, learning rate $3\times10^{-4}$, weight decay $10^{-2}$; batch size $512$; Huber loss on position and speed with weights $1.0$ and $0.2$, plus $0.05$ times the mean output of the auxiliary head, which is not used in evaluation; at most $60$ epochs; early stopping after $8$ epochs without improvement on \SI{10}{\percent} of the training users, held out by user \\
     \midrule
     \multicolumn{2}{@{}l}{\emph{Shared-environment and device studies (Sections~\ref{subsec:shared-env} and~\ref{sec:results-devices})}} \\
     XGBoost & As above \\
