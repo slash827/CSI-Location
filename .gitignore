@@ -93,3 +93,6 @@ overleaf_logs*.txt
 # External AI reviews of the report (private)
 experiments/09_grid_localization/data/independent_ai_reviewer*.txt
 experiments/09_grid_localization/data/independent_reviewes/
+
+# Task tracker (private, local only)
+experiments/09_grid_localization/TASKS.md

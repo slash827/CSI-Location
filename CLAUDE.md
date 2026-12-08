@@ -234,6 +234,6 @@ Values from the headline set (mixed per-cell UMi LOS/NLOS, 3.0 GHz, `results/con
 ## Git & Results
 
 - `results/` is **gitignored** — all simulation data and experiment outputs are local only
-- Only commit: source code, configs, `TASKS.md`, docs
+- Only commit: source code, configs, docs (`experiments/09_grid_localization/TASKS.md` is gitignored and stays local)
 - Wait a few seconds after background Python processes finish before `git add` (avoids "Stream closed" errors)
 - Preferred split method: `--split-method temporal` (prevents data leakage)
