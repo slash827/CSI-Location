@@ -518,3 +518,22 @@ Multi-antenna, fixed radius (m), coverage on test users (%), five splits:
 Single-antenna, fixed radius: uniform XGBoost 56.66 / 56.96, −0.31 ± 2.00 (2/5), coverage 87.9 / 87.6; RF 55.99 / 56.91, −0.92 ± 2.46 (2/5), 84.7 / 86.6; GRU 58.55 / 60.36, −1.81 ± 1.72 (0/5), 85.3 / 84.3; mixed XGBoost 52.47 / 50.75, +1.72 ± 0.75 (5/5), 89.0 / 89.4; RF 52.16 / 52.54, −0.38 ± 1.21 (2/5), 88.4 / 91.4; GRU 55.36 / 55.16, +0.21 ± 2.79 (3/5), 86.4 / 85.6. Single splits reach 65 % coverage (GRU), since each split has few single-antenna test users.
 
 Derived for the text: circle area at h = 5 is 25-31 % smaller (1 − (R_h5 / R_h0)², from the mean radii); relative mean-error reduction 13.7-17.7 % (from the mean MAEs); adaptive h = 5 mean radius within 0.40 m of the fixed one.
+
+---
+
+## `noise_floor_2026_12/` — macro-cell noise-floor check (read-through item 18)
+
+The macro-cell runner (`run_multi_user_300_25x25.m`) used a fixed noise power of −104 dBm, the thermal noise of
+10 MHz, while the band is 100 MHz. This check recomputes the stored SINR with −87 dBm (−174 + 80 dB + 7 dB noise
+figure) from the stored RSS and SINR (I + N = P_sig / SINR, I = I + N − N_old) and reruns the tree ensembles.
+Script: `src/python/experiments_ablation/noise_floor_check.py`. Twenty user splits, h = 0 and h = 5, seed-paired
+differences with 95 % Student-t half-widths.
+
+| File | Backs |
+| :--- | :--- |
+| `uniform/NOISE_FLOOR_REPORT.md`, `uniform/noise_floor_check_summary.json` | Uniform-NLOS realization (`sim_data_300users_2026-07-25_11-46-11`) |
+| `mixed/NOISE_FLOOR_REPORT.md`, `mixed/noise_floor_check_summary.json` | Mixed realization (`sim_data_300users_mixed_2026-09-18_20-25-01`) |
+
+Result: median SINR drop 0.08 dB (uniform) and 0.00 dB (mixed). Every change in the h = 0 error and in the
+history gain is at most 0.10 m and inside its interval, for XGBoost and Random Forest, multi- and single-antenna
+devices. The no-interferer SNR (Table XIX) uses the same −104 dBm as a constant offset and is unaffected.
