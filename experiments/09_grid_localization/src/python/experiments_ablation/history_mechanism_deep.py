@@ -326,4 +326,5 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    from clean_exit import exit_now
+    exit_now(main())  # see clean_exit.py: cuDNN shutdown crash on Windows
