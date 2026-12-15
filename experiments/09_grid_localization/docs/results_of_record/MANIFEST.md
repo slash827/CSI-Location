@@ -498,6 +498,27 @@ Mixed GRU: 20 seeds = `mixed_gru_5seeds` (42 1 7 13 99, 2026-12-05_23-19-56; on 
 | mixed | GRU | 18.36 | 3.76 ± 1.12 | 4.23 ± 1.37 | 4.20 ± 0.93 |
 | mixed | CNN | 18.51 | 3.66 ± 0.91 | 3.85 ± 0.97 | 2.52 ± 0.53 |
 
+### valstop_2026_12 additions: Appendix C depth curves (2026-12-15)
+
+Review item 1.14.12 (rerun the Appendix C depth curves that stopped on test users). `seed_repeats_all_models.py --data-dir results/grid_localization/grid_25x25/sim_data_300users_2026-07-25_11-46-11 --depths 0 1 3 5 10 --seeds 42 1 7 13 99 --val-frac 0.1`, uniform NLOS, noise-model angle:
+
+- `appc_depth_neural_uniform/`: `--models gru cnn cnn_attn mask_aware_cnn` (source `seed_repeats_all_models_2026-12-15_02-06-10_appC_depth_valstop_uniform`, 5147 s on CUDA).
+- `appc_depth_trees_uniform/`: `--models knn random_forest xgboost` (source `seed_repeats_all_models_2026-12-15_03-34-20_appC_depth_trees_uniform`).
+
+Read by `Transition_History/figure_scripts/history_by_group.py` of the revision (figure `fig_history_by_group`); it replaces the single-split figure built from `ablations_2026_09/history_sweep_all_models_summary.json` (seed 42, neural models stopped on test MAE). Multi-antenna gain over h = 0 (m), seed-paired mean ± 95 % Student-t half-width:
+
+| Model | h = 0 | h = 1 | h = 3 | h = 5 | h = 10 |
+|---|---|---|---|---|---|
+| k-NN | 23.38 | 2.33 ± 0.26 | 3.66 ± 0.35 | 3.77 ± 0.47 | 2.73 ± 0.65 |
+| Random Forest | 18.79 | 1.33 ± 0.10 | 2.41 ± 0.16 | 2.75 ± 0.18 | 2.81 ± 0.21 |
+| XGBoost | 18.83 | 1.29 ± 0.20 | 2.63 ± 0.44 | 3.18 ± 0.53 | 3.56 ± 0.69 |
+| GRU | 19.63 | 1.63 ± 0.47 | 3.03 ± 0.76 | 3.62 ± 0.94 | 4.05 ± 1.38 |
+| 1D-CNN | 19.63 | 1.79 ± 0.57 | 3.17 ± 1.05 | 3.80 ± 1.18 | 3.34 ± 1.22 |
+| Mask-aware 1D-CNN | 19.35 | 1.83 ± 0.41 | 2.91 ± 0.78 | 3.49 ± 1.23 | 3.36 ± 1.40 |
+| 1D-CNN + attention | 19.76 | 1.70 ± 0.27 | 3.56 ± 0.80 | 3.89 ± 0.92 | 4.52 ± 1.27 |
+
+The GRU values equal those of `depths_uniform` above (same seeds, deterministic); the 1D-CNN differs by up to 0.09 m. On seed 42 alone, the validation-stopped multi-antenna neural gains are within 0.9 m of the old test-stopped curves (single-antenna within 2.2 m). Single-antenna gains have intervals up to ±4.4 m (k-NN) and ±10.5 m (neural); only the mask-aware 1D-CNN at h = 1 (+0.42 ± 0.21 m) is clear of zero.
+
 ## confidence_radius_2026_12 — per-report confidence radius (R90) at h = 0 and h = 5 (2026-12-06)
 
 `src/python/experiments_ablation/confidence_radius.py --model {xgboost,random_forest,gru} --seeds 42 1 7 13 99 --folds 3 --quantile 0.9`, macro cell, angle model (geometric + 4° noise + 5° codebook), h = 5. Files `{xgboost,random_forest,gru}_{uniform,mixed}.json`. Sources: `results/notebook_experiments/multi_user_poc/confidence_radius_q0.9_[random_forest_|gru_]<dataset>_<ts>` with ts 2026-12-06_14-57-23 (XGBoost), 15-50-11 (Random Forest), 16-23-53 (GRU; the 15-50-11 and 16-10-37 GRU folders are a failed run and a smoke test).
