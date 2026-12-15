@@ -558,3 +558,35 @@ differences with 95 % Student-t half-widths.
 Result: median SINR drop 0.08 dB (uniform) and 0.00 dB (mixed). Every change in the h = 0 error and in the
 history gain is at most 0.10 m and inside its interval, for XGBoost and Random Forest, multi- and single-antenna
 devices. The no-interferer SNR (Table XIX) uses the same −104 dBm as a constant offset and is unaffected.
+
+## `report_quantization_2026_12/` — macro-cell check with NR report quantization (review item 1.9.8)
+
+Script `experiments_ablation/report_quantization_check.py` (commits `5727627`, `2380edd`). RSS is rounded to 1 dB and
+SINR to 0.5 dB, the TS 38.133 report steps (v19.6.0: SS-RSRP clause 10.1.6, SS-SINR clause 10.1.16.1); with `--clip`
+the rounded values are also limited to the L3 reporting ranges, −156 to −31 dBm and −23 to 40 dB, so that a value
+outside a range reports its edge. The derived channels are rebuilt from the quantized values. XGBoost and Random
+Forest, h = 0 and h = 5, 20 unseen-user splits (`SEEDS_20`), seed-paired against the unquantized input on the same
+splits. Commands (from the repository root, `S=experiments/09_grid_localization/src/python/experiments_ablation/report_quantization_check.py`):
+
+```
+.venv/Scripts/python $S --data-dir results/grid_localization/grid_25x25/sim_data_300users_2026-07-25_11-46-11 --tag uniform
+.venv/Scripts/python $S --data-dir results/grid_localization/grid_25x25/sim_data_300users_mixed_2026-09-18_20-25-01 --tag mixed
+.venv/Scripts/python $S --data-dir results/grid_localization/grid_25x25/sim_data_300users_2026-07-25_11-46-11 --clip --tag uniform_clip
+.venv/Scripts/python $S --data-dir results/grid_localization/grid_25x25/sim_data_300users_mixed_2026-09-18_20-25-01 --clip --tag mixed_clip
+```
+
+| Folder | Source (`results/notebook_experiments/multi_user_poc/`) |
+|---|---|
+| `uniform/` | `report_quantization_check_2026-12-15_00-14-17_uniform` |
+| `mixed/` | `report_quantization_check_2026-12-15_01-40-21_mixed` |
+| `uniform_clip/` | `report_quantization_check_2026-12-15_09-34-41_uniform_clip` |
+| `mixed_clip/` | `report_quantization_check_2026-12-15_09-50-06_mixed_clip` |
+
+Each folder holds `REPORT_QUANTIZATION_REPORT.md` and `report_quantization_check_summary.json`. Share of macro-cell
+values outside the reporting ranges (seed 42 load): SINR below −23 dB 8.0 % (uniform) and 4.3 % (mixed), above
+40 dB 0.41 % and 0.05 %; RSS above −31 dBm 0.006 % and 0.08 %; none below −156 dBm.
+
+Result: with rounding alone, every change in the h = 0 error and in the history gain is at most 0.28 m (XGBoost,
+single-antenna, uniform; ± 0.54), and at most 0.04 m for multi-antenna devices. With rounding and range limits,
+at most 0.20 m (same cell; ± 0.49), and at most 0.05 m for multi-antenna devices (XGBoost, uniform: h = 0
++0.05 ± 0.05, gain +0.05 ± 0.08).
