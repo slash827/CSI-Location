@@ -30,6 +30,22 @@ def test_derived_channels_follow_the_quantized_rss():
     np.testing.assert_allclose(q['ray_x'], r * q['sin_az'] * q['cos_el'], rtol=1e-5)
 
 
+def test_clip_saturates_at_the_report_range():
+    df = _frame()
+    df['rss'] = np.array([-160.2, -80.26, -30.4, -20.0, -156.0], dtype=np.float32)
+    df['sinr'] = np.array([-30.0, -23.1, 3.3, 40.2, 55.0], dtype=np.float32)
+    q = quantize_reports(df, clip=True)
+    # TS 38.133 L3 ranges: SS-RSRP -156 to -31 dBm, SS-SINR -23 to 40 dB; values outside report the edge
+    np.testing.assert_allclose(q['rss'], [-156.0, -80.0, -31.0, -31.0, -156.0])
+    np.testing.assert_allclose(q['sinr'], [-23.0, -23.0, 3.5, 40.0, 40.0])
+
+
+def test_no_clip_by_default():
+    df = _frame()
+    df['sinr'] = np.array([-30.0, -23.1, 3.3, 40.2, 55.0], dtype=np.float32)
+    np.testing.assert_allclose(quantize_reports(df)['sinr'], [-30.0, -23.0, 3.5, 40.0, 55.0])
+
+
 def test_input_frame_is_not_changed():
     df = _frame()
     before = df.copy()

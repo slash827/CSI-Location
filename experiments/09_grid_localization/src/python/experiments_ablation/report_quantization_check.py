@@ -6,6 +6,8 @@ The macro-cell RSS and SINR are used unquantized. NR reports RSRP in 1 dB steps 
 depend on them (ray coordinates and the first differences, utils/csi_dataset.py::build_derived_features), and
 reruns the tree ensembles at h = 0 and h = 5, seed-paired against the unquantized input on the same splits.
 The angle model is unchanged (geometric angle, 4 deg noise, 5 deg quantization).
+With --clip, the quantized values are also limited to the L3 reporting ranges (TS 38.133 v19.6.0: SS-RSRP
+-156 to -31 dBm, cl. 10.1.6; SS-SINR -23 to 40 dB, cl. 10.1.16.1), so that values outside a range report its edge.
 
 Everything else follows noise_floor_check.py (same loader, split, models, metrics, summary format).
 
@@ -32,14 +34,20 @@ from noise_floor_check import SEEDS_20, paired  # noqa: E402
 
 RSS_STEP_DB = 1.0    # RSRP report resolution
 SINR_STEP_DB = 0.5   # SINR report resolution
+RSS_RANGE_DBM = (-156.0, -31.0)  # SS-RSRP L3 reporting range
+SINR_RANGE_DB = (-23.0, 40.0)    # SS-SINR L3 reporting range
 
 
-def quantize_reports(df, rss_step=RSS_STEP_DB, sinr_step=SINR_STEP_DB):
-    """Copy of df with RSS and SINR rounded to the report steps and the derived channels rebuilt."""
+def quantize_reports(df, rss_step=RSS_STEP_DB, sinr_step=SINR_STEP_DB, clip=False):
+    """Copy of df with RSS and SINR rounded to the report steps (and, with clip, limited to the reporting
+    ranges) and the derived channels rebuilt."""
     from utils.csi_dataset import build_derived_features
     d = df.copy()
-    d['rss'] = (np.round(d['rss'].to_numpy(np.float64) / rss_step) * rss_step).astype(df['rss'].dtype)
-    d['sinr'] = (np.round(d['sinr'].to_numpy(np.float64) / sinr_step) * sinr_step).astype(df['sinr'].dtype)
+    rss = np.round(d['rss'].to_numpy(np.float64) / rss_step) * rss_step
+    sinr = np.round(d['sinr'].to_numpy(np.float64) / sinr_step) * sinr_step
+    if clip:
+        rss, sinr = np.clip(rss, *RSS_RANGE_DBM), np.clip(sinr, *SINR_RANGE_DB)
+    d['rss'], d['sinr'] = rss.astype(df['rss'].dtype), sinr.astype(df['sinr'].dtype)
     return build_derived_features(d)
 
 
@@ -53,10 +61,14 @@ def main():
   report_quantization_check.py --data-dir results/grid_localization/grid_25x25/sim_data_300users_mixed_2026-09-18_20-25-01 --tag mixed
   # quick test
   report_quantization_check.py --data-dir <dir> --seeds 42 --tag smoke
+  # also limit to the reporting ranges (values outside report the range edge)
+  report_quantization_check.py --data-dir <dir> --clip --tag uniform_clip
 """)
     ap.add_argument('--data-dir', required=True, help='macro-cell simulation folder relative to the repository root')
     ap.add_argument('--rss-step', type=float, default=RSS_STEP_DB, help='RSS step in dB (default 1)')
     ap.add_argument('--sinr-step', type=float, default=SINR_STEP_DB, help='SINR step in dB (default 0.5)')
+    ap.add_argument('--clip', action='store_true',
+                    help='limit RSS to -156..-31 dBm and SINR to -23..40 dB (TS 38.133 L3 reporting ranges)')
     ap.add_argument('--seeds', type=int, nargs='+', default=SEEDS_20)
     ap.add_argument('--depths', type=int, nargs='+', default=[0, 5])
     ap.add_argument('--models', nargs='+', default=['xgboost', 'random_forest'], choices=list(Z.ALL_MODELS))
@@ -75,11 +87,11 @@ def main():
         raise FileNotFoundError(f'Simulation data not found: {data_dir}')
     bs_pos = np.array(_read_bs_position_3d(data_dir))
     device = Z.get_device()
-    new_arm = f'quant{args.rss_step:g}_{args.sinr_step:g}'
+    new_arm = f'quant{args.rss_step:g}_{args.sinr_step:g}' + ('_clip' if args.clip else '')
     out_dir = (PROJECT_ROOT / 'results' / 'notebook_experiments' / 'multi_user_poc'
                / f'report_quantization_check_{time.strftime("%Y-%m-%d_%H-%M-%S")}{"_" + args.tag if args.tag else ""}')
     out_dir.mkdir(parents=True, exist_ok=True)
-    log(f'data={data_dir.name} | RSS step {args.rss_step:g} dB, SINR step {args.sinr_step:g} dB | '
+    log(f'data={data_dir.name} | RSS step {args.rss_step:g} dB, SINR step {args.sinr_step:g} dB, clip={args.clip} | '
         f'seeds={args.seeds} | depths={args.depths} | models={args.models}')
 
     runs, t0 = [], time.time()
@@ -87,7 +99,7 @@ def main():
         df, _, _ = load_and_prepare_data(data_dir, bs_pos, seed=seed, single_ant_ratio=Z.SINGLE_ANT_RATIO)
         df, _, _ = make_unseen_user_split(df, Z.TRAIN_RATIO, seed)
         for arm in ('stored', new_arm):
-            d = df if arm == 'stored' else quantize_reports(df, args.rss_step, args.sinr_step)
+            d = df if arm == 'stored' else quantize_reports(df, args.rss_step, args.sinr_step, args.clip)
             df_tr, df_te = d[d.split == 'train'], d[d.split == 'test']
             for h in args.depths:
                 for name in args.models:
@@ -102,7 +114,9 @@ def main():
 
     summary, lines = {}, ['# Macro-cell report-quantization check\n',
                           f'Dataset `{data_dir.name}`; RSS quantized to {args.rss_step:g} dB and SINR to '
-                          f'{args.sinr_step:g} dB, derived channels rebuilt; {len(args.seeds)} user splits; '
+                          f'{args.sinr_step:g} dB'
+                          + (', limited to -156..-31 dBm and -23..40 dB (TS 38.133 reporting ranges)' if args.clip else '')
+                          + f', derived channels rebuilt; {len(args.seeds)} user splits; '
                           'seed-paired means with 95 % Student-t half-widths (m).\n',
                           '| Model | Devices | h=0 stored | h=0 quantized | Δ h=0 | Gain stored | Gain quantized | Δ gain |',
                           '|---|---|---|---|---|---|---|---|']
