@@ -590,3 +590,38 @@ Result: with rounding alone, every change in the h = 0 error and in the history 
 single-antenna, uniform; ± 0.54), and at most 0.04 m for multi-antenna devices. With rounding and range limits,
 at most 0.20 m (same cell; ± 0.49), and at most 0.05 m for multi-antenna devices (XGBoost, uniform: h = 0
 +0.05 ± 0.05, gain +0.05 ± 0.08).
+
+## `table3_valsel_2026_12/` — Table III rows chosen by validation error (review item 1.10)
+
+Scripts `experiments_ablation/grid_history_extended.py --val-select` and `experiments_ablation/regression25_sequence.py`
+with tree models (commit `ac3cce1`). The validation block is the last 10 % of each user's training rows, the same
+for every model and depth. Trees are refit on the training rows without that block and scored on it; the networks
+already stop on it. Commands (from the repository root, `E=experiments/09_grid_localization/src/python/experiments_ablation`):
+
+```
+.venv/Scripts/python $E/regression25_sequence.py --data-dir results/grid_localization/grid_25x25/<set folder> \
+    --out-dir results/table3_valsel_2026_12/r25_<set>_trees --models xgboost rf --history 0 3 7 15 --seeds 1 \
+    --subsample 0.3 --n-jobs 6
+.venv/Scripts/python $E/grid_history_extended.py --data-dir results/grid_localization/grid_15x15/<placement folder> \
+    --out-dir results/table3_valsel_2026_12/grid_<placement>_mixed --models xgboost rf cnn gru \
+    --depths 0 1 3 5 7 10 15 --cnn-seeds 3 --n-jobs 6 --val-select
+```
+
+| Folder | Data (`results/grid_localization/`) |
+|---|---|
+| `r25_umilos_trees/` | `grid_25x25/sim_data_ne_bs_2026-10-15_09-40-11` |
+| `r25_nlos_trees/` | `grid_25x25/sim_data_ne_bs_2026-10-16_01-32-21` |
+| `r25_mixed_trees/` | `grid_25x25/sim_data_ne_bs_2026-10-16_14-57-54` |
+| `grid_centre_mixed/` | `grid_15x15/sim_data_multi_user_2026-10-13_11-23-48` |
+| `grid_ne_mixed/` | `grid_15x15/sim_data_ne_bs_2026-10-13_11-23-43` |
+
+Each folder holds the result CSV(s); the grid folders also hold `config.json`. Run logs stay local (`*.log` is
+gitignored) next to the result folders in `results/table3_valsel_2026_12/`.
+
+`select_by_validation.py` picks each Table III row by validation error: the h = 0 model with the lowest validation
+error, and the (model, h > 0) pair with the lowest validation error, network errors averaged over seeds. It reports
+the test error of the chosen pair (25×25 from `regression_25x25_2026_10/sequence_vs_trees`, grid trees from
+`history_extended/`, grid networks from this folder). Output in `SELECTION.md`.
+
+Result: in all 10 rows (3 sets × 2 inputs at 25×25, 2 placements × 2 inputs on the grid), validation picks the same
+model and depth as the test error: Random Forest at h = 0 and the GRU at h = 15. The Table III values do not change.
