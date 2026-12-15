@@ -14,6 +14,11 @@ Usage (from the repository root):
     .venv/Scripts/python experiments/09_grid_localization/src/python/experiments_ablation/regression25_sequence.py \
         --data-dir results/grid_localization/grid_25x25/sim_data_ne_bs_2026-10-16_14-57-54 \
         --out-dir results/regression_25x25_2026_10/mixed_30_sequence --models gru cnn --history 0 3 7 15 --seeds 2
+    ... --models xgboost rf --seeds 1 --out-dir results/table3_valsel/mixed_trees   # trees, validation error logged
+
+The tree models (xgboost, rf; review item 1.10) use the pipeline's features and models with the parameters of
+--tuned-params, are fitted on the training rows minus the validation block, and log the validation error used to
+choose a model and depth without the test rows. They are deterministic, so one seed is enough.
 """
 import argparse
 import sys
@@ -129,7 +134,10 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split('Usage')[1])
     ap.add_argument('--data-dir', required=True)
     ap.add_argument('--out-dir', required=True)
-    ap.add_argument('--models', nargs='+', default=['gru'], choices=['gru', 'cnn'])
+    ap.add_argument('--models', nargs='+', default=['gru'], choices=['gru', 'cnn', 'xgboost', 'rf'])
+    ap.add_argument('--tuned-params', default='experiments/09_grid_localization/configs/tuned_params_25x25_regression.json',
+                    help='tree parameters (relative to the repository root), as used for the trees of record')
+    ap.add_argument('--n-jobs', type=int, default=6, help='tree threads (the trees of record used 6)')
     ap.add_argument('--history', nargs='+', type=int, default=[0, 3, 7, 15])
     ap.add_argument('--experiments', nargs='+', default=['BASE', 'BASE_A'], choices=list(EXPERIMENTS))
     ap.add_argument('--seeds', type=int, default=2)
@@ -141,8 +149,16 @@ def main():
     global EPOCHS, PATIENCE
     EPOCHS, PATIENCE = args.epochs, args.patience
 
+    import json
     import torch
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    if any(m in ('xgboost', 'rf') for m in args.models):
+        tp = PROJECT_ROOT / args.tuned_params
+        if not tp.exists():
+            raise FileNotFoundError(f'Tuned parameters not found: {tp}')
+        reg.TUNED_PARAMS.update(json.loads(tp.read_text()))
+        reg.N_JOBS = args.n_jobs
+        log(f'tree parameters from {tp.name}: {reg.TUNED_PARAMS}')
     data_dir, out = Path(args.data_dir), Path(args.out_dir)
     if not data_dir.exists():
         raise FileNotFoundError(f'Simulation data not found: {data_dir}')
@@ -181,6 +197,23 @@ def main():
             Ys = (Y - y_mu) / y_sd
             err_true = Y[is_test]
             for kind in args.models:
+                if kind in ('xgboost', 'rf'):
+                    t0 = time.time()
+                    cols = reg.get_feature_cols(h, include_aoa=aoa)
+                    Xt = feat[cols].values.astype(np.float32)
+                    if kind == 'rf':   # as in the pipeline: RF gets zeros, XGBoost keeps NaN natively
+                        Xt = np.nan_to_num(Xt, nan=0.0)
+                    m = reg.get_model(kind)
+                    m.fit(Xt[is_train], Y[is_train])
+                    err = np.linalg.norm(m.predict(Xt[is_test]) - err_true, axis=1)
+                    val = float(np.linalg.norm(m.predict(Xt[is_val]) - Y[is_val], axis=1).mean())
+                    rows.append({'model': kind, 'experiment': exp, 'h': h, 'seed': 0, 'mae_m': round(float(err.mean()), 4),
+                                 'median_m': round(float(np.median(err)), 4), 'val_mae_m': round(val, 4), 'epochs': None,
+                                 'n_test': int(is_test.sum()), 'seconds': round(time.time() - t0, 1)})
+                    log(f'{kind} {exp} h={h}: MAE {err.mean():.3f} m (val {val:.3f}, fit without the validation block, '
+                        f'{time.time() - t0:.0f}s)')
+                    pd.DataFrame(rows).to_csv(csv_path, index=False)
+                    continue
                 for seed in range(args.first_seed, args.first_seed + args.seeds):
                     t0 = time.time()
                     pred, epochs, val = train_net(X[is_train], Ys[is_train], X[is_val], Ys[is_val], X[is_test],

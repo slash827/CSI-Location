@@ -20,6 +20,12 @@ Usage (from the repository root):
         --out-dir results/history_extended/centre_rmalos --n-jobs 6
     ... --models cnn --depths 0 3 10 --cnn-seeds 3        # CNN only
     ... --subsample 0.1 --depths 0 3 --models xgboost cnn   # quick smoke test
+    ... --models xgboost rf cnn gru --val-select            # also log the validation error (review item 1.10)
+
+With --val-select every model is also scored on the validation block (the last 10 % of each user's training rows,
+the block the networks already use for early stopping), so that model and depth can be chosen without the test
+rows. The trees are then fitted on the training rows minus that block (fit = train_minus_val); their test error of
+record stays the full-training fit of the run without --val-select.
 """
 import argparse
 import json
@@ -175,7 +181,17 @@ def window_mean_features(feat_df, h, aoa):
     return np.stack(cols, axis=1).astype(np.float32)
 
 
-def train_cnn(Xtr, ytr, Xva, yva, Xte, n_classes, seed, device, kind='cnn', return_proba=False):
+def val_block_mask(trf):
+    """Boolean mask over trf: the last 10 % of each user's training rows by step_index (validation block)."""
+    mask = np.zeros(len(trf), bool)
+    for _, g in trf.groupby('user_id'):
+        k = int(len(g) * 0.1)
+        if k:
+            mask[trf.index.get_indexer(g.sort_values('step_index').index[-k:])] = True
+    return mask
+
+
+def train_cnn(Xtr, ytr, Xva, yva, Xte, n_classes, seed, device, kind='cnn', return_proba=False, return_val=False):
     import torch
     import torch.nn as nn
     torch.manual_seed(seed)
@@ -213,6 +229,10 @@ def train_cnn(Xtr, ytr, Xva, yva, Xte, n_classes, seed, device, kind='cnn', retu
                             for i in range(0, len(Xte), 8192)])
     if return_proba:
         return torch.softmax(logits, dim=1).numpy(), ep + 1, best
+    if return_val:
+        with torch.no_grad():
+            val_pred = torch.cat([net(Xva_t[i:i + 8192]).argmax(1).cpu() for i in range(0, len(Xva_t), 8192)]).numpy()
+        return logits.argmax(1).numpy(), ep + 1, best, val_pred
     return logits.argmax(1).numpy(), ep + 1, best
 
 
@@ -230,6 +250,8 @@ def main():
     ap.add_argument('--cnn-seeds', type=int, default=3)
     ap.add_argument('--n-jobs', type=int, default=6)
     ap.add_argument('--subsample', type=float, default=1.0, help='fraction of rows per user (smoke tests)')
+    ap.add_argument('--val-select', action='store_true',
+                    help='also score every model on the validation block; trees are then fitted without that block')
     args = ap.parse_args()
 
     mu.N_JOBS = args.n_jobs
@@ -286,18 +308,21 @@ def main():
                         Xtr, Xte = np.nan_to_num(Xtr), np.nan_to_num(Xte)
                     ytr = feat.loc[tr, 'grid_point_id'].map(l2i).values
                     clf = mu.get_model(base, len(labels))
-                    clf.fit(Xtr, ytr)
+                    extra = {}
+                    if args.val_select:
+                        vm = val_block_mask(feat[tr])
+                        clf.fit(Xtr[~vm], ytr[~vm])
+                        rv = mu.evaluate_split(i2l[ytr[vm]], i2l[clf.predict(Xtr[vm])], grid_lookup, spacing=spacing)
+                        extra = dict(val_accuracy=rv['accuracy'], val_mae=rv['mae'], fit='train_minus_val')
+                    else:
+                        clf.fit(Xtr, ytr)
                     pred = i2l[clf.predict(Xte)]
                     r = mu.evaluate_split(y_te_lab, pred, grid_lookup, spacing=spacing)
                     out.append(dict(model=model, experiment=exp, h=h, seed=0, accuracy=r['accuracy'],
-                                    mae=r['mae'], epochs=None, secs=round(time.time() - t0, 1)))
+                                    mae=r['mae'], epochs=None, secs=round(time.time() - t0, 1), **extra))
                 else:
                     trf = feat[tr]
-                    # validation = last 10 % of each user's training rows
-                    val_mask = np.zeros(len(trf), bool)
-                    for uid, g in trf.groupby('user_id'):
-                        k = int(len(g) * 0.1)
-                        val_mask[trf.index.get_indexer(g.sort_values('step_index').index[-k:])] = True
+                    val_mask = val_block_mask(trf)   # validation = last 10 % of each user's training rows
                     rs = trf[['rss_lag0', 'sinr_lag0']]
                     stats = {'rss': (rs['rss_lag0'].mean(), rs['rss_lag0'].std() + 1e-6),
                              'sinr': (rs['sinr_lag0'].mean(), rs['sinr_lag0'].std() + 1e-6)}
@@ -321,12 +346,16 @@ def main():
                             else:
                                 Xte = arr
                     for seed in range(args.cnn_seeds):
-                        pred_i, ep, best = train_cnn(Xall[~val_mask], yall[~val_mask], Xall[val_mask],
-                                                     yall[val_mask], Xte, len(labels), seed, device,
-                                                     kind=model.split('_')[0])
+                        res = train_cnn(Xall[~val_mask], yall[~val_mask], Xall[val_mask], yall[val_mask], Xte,
+                                        len(labels), seed, device, kind=model.split('_')[0], return_val=args.val_select)
+                        pred_i, ep, best = res[:3]
+                        extra = {}
+                        if args.val_select:
+                            rv = mu.evaluate_split(i2l[yall[val_mask]], i2l[res[3]], grid_lookup, spacing=spacing)
+                            extra = dict(val_accuracy=rv['accuracy'], val_mae=rv['mae'], fit='train_minus_val')
                         r = mu.evaluate_split(y_te_lab, i2l[pred_i], grid_lookup, spacing=spacing)
                         out.append(dict(model=model, experiment=exp, h=h, seed=seed, accuracy=r['accuracy'],
-                                        mae=r['mae'], epochs=ep, secs=round(time.time() - t0, 1)))
+                                        mae=r['mae'], epochs=ep, secs=round(time.time() - t0, 1), **extra))
                 f.write_text(json.dumps(out))
                 rows.extend(out)
                 log(f'{tag}: ' + ', '.join(f"{o['accuracy']:.1f}%/{o['mae']:.2f}m" for o in out)
@@ -338,7 +367,8 @@ def main():
     summ.to_csv(out_dir / 'history_extended_summary.csv')
     (out_dir / 'config.json').write_text(json.dumps(
         dict(data_dir=str(data_dir), depths=args.depths, models=args.models, cnn_seeds=args.cnn_seeds,
-             subsample=args.subsample, epochs=EPOCHS, batch=BATCH, lr=LR, patience=PATIENCE), indent=2))
+             subsample=args.subsample, epochs=EPOCHS, batch=BATCH, lr=LR, patience=PATIENCE,
+             val_select=args.val_select), indent=2))
     log('done\n' + summ.to_string())
 
 
