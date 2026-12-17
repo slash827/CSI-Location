@@ -625,3 +625,30 @@ the test error of the chosen pair (25×25 from `regression_25x25_2026_10/sequenc
 
 Result: in all 10 rows (3 sets × 2 inputs at 25×25, 2 placements × 2 inputs on the grid), validation picks the same
 model and depth as the test error: Random Forest at h = 0 and the GRU at h = 15. The Table III values do not change.
+
+## `table3_retune_2026_12/` — 25×25 tree models re-tuned at each history depth (review item 1.10)
+
+Script `experiments_ablation/regression25_retune.py`: the macro-cell re-tune of Table XVIII (`xgb_per_h_retune.py`,
+`rf_per_h_retune.py`) applied to the 25×25 runs, with the same search spaces and 20 Optuna TPE trials per
+configuration. Each trial is fitted on the training rows minus the validation block (last 10 % of each user's
+training rows) and scored on that block; the best parameters are refitted on all training rows and scored once on
+the test rows. Random Forest is re-tuned at h = 0 and 3, XGBoost at h = 0, 3, 7 and 15; Random Forest at h = 7 and
+15 was not re-tuned (one fit takes 3–6 min there, about 15 h for 20 trials over the three sets). Data as in
+`table3_valsel_2026_12/` (UMi LOS `sim_data_ne_bs_2026-10-15_09-40-11`, NLOS `..._2026-10-16_01-32-21`, mixed
+`..._2026-10-16_14-57-54`). Command per set and stage (from the repository root):
+
+```
+.venv/Scripts/python experiments/09_grid_localization/src/python/experiments_ablation/regression25_retune.py \
+    --data-dir results/grid_localization/grid_25x25/<set folder> --out-dir results/table3_retune_2026_12/<set> \
+    --models rf --history 0        # then --models xgboost --history 0 3 7 15, then --models rf --history 3
+```
+
+Each set folder holds `retune.csv` (validation and test error per configuration) and `best_params.json`.
+`compare.py` picks every 25×25 Table III row by validation error with the h = 3 tuning and with the per-depth
+tuning (networks unchanged); output in `COMPARE.md`.
+
+Result: re-tuning chose deeper forests (maximum depth 22–28 against 15). Random Forest at h = 0 falls from 14.52 to
+8.69 m in UMi LOS without AoA (median 1.68 m) and from 8.24 to 4.79 m with AoA; under NLOS and mixed propagation it
+falls by 0.2–1.3 m. With per-depth tuning the history gain of the best model stays positive under NLOS
+(+12.44 m without AoA, +7.46 m with) and mixed propagation (+6.63 m, +3.30 m), and becomes negative in UMi LOS
+(−0.52 m without AoA, −1.16 m with; the best model with history is XGBoost at h = 3). The networks were not re-tuned.
