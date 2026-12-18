@@ -42,56 +42,63 @@ def write(name, header, rows, caption, colspec):
     print(f'{name}: {len(rows)} rows')
 
 
-# ── T2 cross-study summary ────────────────────────────────────────────────────
+# ── T2 cross-study summary (paper Table III) ──────────────────────────────────
+def _load(path):
+    """Import a results-of-record script as a module (its functions pick the rows)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _macro(folder, cond, grp):
+    """XGBoost mean error over 20 splits (all reports of one device group) from a follow-up summary."""
+    d = json.loads((REC / folder / 'history_mechanism_followup_summary.json').read_text()) \
+        if not folder.endswith('.json') else json.loads((REC / folder).read_text())
+    return d['summary']['xgboost'][cond][grp]['mae_by_stratum']['all']['mean']
+
+
 def t2():
+    """Rows chosen as review item 1.10 decided (2026-12-17/18): grid and 25x25 by validation error (25x25 trees
+    re-tuned at each depth); macro cell XGBoost at h = 0 and h = 5 over 20 splits."""
+    names = {'xgboost': 'XGBoost', 'rf': 'RF', 'cnn': 'CNN', 'gru': 'GRU'}
     rows = []
-    guess_g = GRID_GUESS_M
-    names = {'xgboost': 'XGBoost', 'rf': 'RF', 'cnn': 'CNN', 'gru': 'GRU', 'random_forest': 'RF', 'lstm': 'LSTM'}
-    for place, folder in (('centre', 'centre_mixed'), ('corner', 'ne_mixed')):
-        parts = [pd.read_csv(REC / 'history_extended' / folder / 'history_extended.csv'),
-                 pd.read_csv(REC / 'history_extended' / f'{folder}_wmgru' / 'history_extended_wmgru.csv')]
-        d = pd.concat(parts)
-        d = d[d['model'].isin(['xgboost', 'rf', 'cnn', 'gru'])]
-        m = d.groupby(['model', 'experiment', 'h'])['mae'].mean().reset_index()
-        for exp, aoa in (('BASE', 'no'), ('BASE_A', 'yes')):
-            e = m[m['experiment'] == exp]
-            s = e[e['h'] == 0].sort_values('mae').iloc[0]
-            h = e[e['h'] > 0].sort_values('mae').iloc[0]
-            rows.append(['15×15 grid, mixed', f'BS {place}', aoa, f"{fmt(s['mae'])} ({names[s['model']]})",
-                         f"{fmt(h['mae'])} ({names[h['model']]}, h = {int(h['h'])})", fmt(guess_g, 1),
-                         f"{100 * (1 - h['mae'] / s['mae']):.0f} %"])
-    a = pd.read_csv(REC / 'regression_25x25_2026_10' / 'sequence_vs_trees' / 'all_mae.csv')
-    seeds = []
-    for s_ in ('umilos', 'nlos', 'mixed'):
-        f = pd.read_csv(REC / 'regression_25x25_2026_10' / 'sequence_vs_trees' / f'{s_}_gru_h15_seeds12.csv')
-        f['set'] = s_
-        seeds.append(f)
-    seeds = pd.concat(seeds)
-    seeds['aoa'] = seeds['experiment'] == 'BASE_A'
+    val = _load(REC / 'table3_valsel_2026_12' / 'select_by_validation.py')
+    for name, exp, m0, e0, mh, h, eh, *_ in val.grid():
+        place = 'BS at center' if name.endswith('centre') else 'BS beyond corner'
+        rows.append(['15×15 grid, mixed', place, 'yes' if exp == 'BASE_A' else 'no', 'same users', 'validation',
+                     f'{fmt(e0)} ({names[m0]})', f'{fmt(eh)} ({names[mh]}, h = {h})', fmt(GRID_GUESS_M, 1)])
+    cmp_ = _load(REC / 'table3_retune_2026_12' / 'compare.py')
     guess_r = json.loads((REC / 'error_audit' / 'regression25_mixed' / 'error_distribution.json').read_text())['BASE/all']['constant_guess_mean_m']
     for s_, label in (('umilos', 'UMi LOS'), ('nlos', 'uniform NLOS'), ('mixed', 'mixed')):
-        for aoa in (False, True):
-            e = a[(a['set'] == s_) & (a['aoa'] == aoa)].copy()
-            g15 = e[(e['model'] == 'gru') & (e['h'] == 15)]['mae_m'].tolist() + \
-                seeds[(seeds['set'] == s_) & (seeds['aoa'] == aoa)]['mae_m'].tolist()
-            e.loc[(e['model'] == 'gru') & (e['h'] == 15), 'mae_m'] = np.mean(g15)
-            sn = e[e['h'] == 0].sort_values('mae_m').iloc[0]
-            hi = e[e['h'] > 0].sort_values('mae_m').iloc[0]
-            rows.append(['25×25 regression', label, 'yes' if aoa else 'no', f"{fmt(sn['mae_m'], 1)} ({names[sn['model']]})",
-                         f"{fmt(hi['mae_m'], 1)} ({names[hi['model']]}, h = {int(hi['h'])})", fmt(guess_r, 1),
-                         f"{100 * (1 - hi['mae_m'] / sn['mae_m']):.0f} %"])
-    md = json.loads((REC / 'error_audit' / 'macro_uniform_nlos' / 'error_distribution.json').read_text())
-    for grp, label, aoa in (('multi', 'multi-antenna', 'yes'), ('single', 'single-antenna', 'no')):
-        snap = min(((md[f'{m}/snap/{grp}']['mean_m'], m) for m in ('xgboost', 'random_forest')))
-        full = min(((md[f'{m}/full/{grp}']['mean_m'], m) for m in ('xgboost', 'random_forest')))
-        rows.append(['Macro cell, uniform NLOS', label, aoa, f'{fmt(snap[0], 1)} ({names[snap[1]]})',
-                     f'{fmt(full[0], 1)} ({names[full[1]]}, h = 5)', fmt(md[f'xgboost/snap/{grp}']['constant_guess_mean_m'], 1),
-                     f'{100 * (1 - full[0] / snap[0]):.0f} %'])
-    write('T2_cross_study', ['Study', 'Setting', 'AoA', 'Best snapshot (m)', 'Best with history (m)', 'Constant guess (m)', 'Error reduction'],
-          rows, 'Mean position error of the best model without history (h = 0) and with history (any depth tested), against always '
-          'guessing the mean position. Grid: XGBoost, RF single run, CNN and GRU three seeds, h up to 15. 25×25: GRU at h = 15 '
-          'three seeds, others single run. Macro: XGBoost and RF only (first seed of the error audit); the seven-family result '
-          'is in Section 7.', 'lllllll')
+        for exp in ('BASE', 'BASE_A'):
+            c = cmp_.candidates(s_, exp, retuned=True)
+            a = c[c.h == 0].sort_values('val_mae_m').iloc[0]
+            b = c[c.h > 0].sort_values('val_mae_m').iloc[0]
+            rows.append(['25×25 regression', label, 'yes' if exp == 'BASE_A' else 'no', 'same users', 'validation',
+                         f'{fmt(a.mae_m, 1)} ({names[a.model]})', f'{fmt(b.mae_m, 1)} ({names[b.model]}, h = {int(b.h)})',
+                         fmt(guess_r, 1)])
+    naive = {r: json.loads((REC / 'followup_2026_10' / 'naive_baseline' / r / 'naive_position_baseline_summary.json')
+                           .read_text())['summary'] for r in ('uniform_nlos', 'mixed_propagation')}
+    macro = [  # (study, setting, AoA, source, snapshot condition, history condition, group, realization)
+        ('Macro cell, uniform NLOS', 'multi-antenna', 'yes', 'followup_2026_10/uniform_nlos', 'snap', 'full', 'multi', 'uniform_nlos'),
+        ('', 'multi-antenna, TA', 'yes', 'leakage_checks_2026_12/ta39_uniform_nlos_summary.json', 'snap_ta', 'full_ta', 'multi', 'uniform_nlos'),
+        ('', 'multi-antenna', 'estimated', 'estimated_aoa_2026_12/est_multi_uniform', 'snap', 'full', 'multi', 'uniform_nlos'),
+        ('', 'single-antenna', 'no', 'followup_2026_10/uniform_nlos', 'snap', 'full', 'single', 'uniform_nlos'),
+        ('Macro cell, mixed', 'multi-antenna', 'yes', 'followup_2026_10/mixed_propagation', 'snap', 'full', 'multi', 'mixed_propagation'),
+        ('', 'multi-antenna', 'estimated', 'estimated_aoa_2026_12/est_multi_mixed', 'snap', 'full', 'multi', 'mixed_propagation'),
+        ('', 'single-antenna', 'no', 'followup_2026_10/mixed_propagation', 'snap', 'full', 'single', 'mixed_propagation')]
+    for study, setting, aoa, src, c0, c1, grp, real in macro:
+        rows.append([study, setting, aoa, 'unseen', 'XGBoost, h = 5', fmt(_macro(src, c0, grp), 1),
+                     fmt(_macro(src, c1, grp), 1), fmt(naive[real][grp]['centroid']['mae']['mean'], 1)])
+    write('T2_cross_study', ['Study', 'Setting', 'AoA', 'Split', 'Selection', 'Snapshot (m)', 'History (m)', 'Constant (m)'],
+          rows, 'Mean position error of the best model without and with history, against a constant guess of the mean '
+          'training position (paper Table III). Grid and 25×25: model and depth with the lowest error on a validation block '
+          '(last 10 % of each user\'s training reports), up to h = 15; 25×25 GRU at h = 15 a mean of three seeds, trees '
+          're-tuned at each depth (Random Forest up to h = 3). Macro cell: XGBoost at h = 0 and h = 5, 20 splits. TA: timing '
+          'advance in 39 m steps; estimated: angle estimated from the channel. The paper table omits the model names.',
+          'llllllll')
 
 
 # ── T3 25x25: best tree vs GRU ───────────────────────────────────────────────
