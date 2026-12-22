@@ -1,0 +1,26 @@
+1.9.2 controlled grid, 15 x 15 cells of 2 m from (5, 5), BS at (19, 19)
+  d2D < 10 m: 69 of 225; d2D <= 10 m: 81
+1.9.4 macro-cell step lengths (x_pos, y_pos are uint8: cast first)
+  sim_data_300users_2026-07-25_11-46-11: 0.0 m 0.4 %, 4.0 m 59.5 %, 5.66 m 40.1 %; mean step 4.65 m; delta_t x speed values {4.0: 186768}
+  sim_data_300users_mixed_2026-09-18_20-25-01: 0.0 m 0.4 %, 4.0 m 59.5 %, 5.66 m 40.1 %; mean step 4.65 m; delta_t x speed values {4.0: 186768}
+2.9 azimuth range (degrees) and largest change between consecutive reports
+  sim_data_300users_2026-07-25_11-46-11: 0.0 to 82.3, max step change 13.4
+  sim_data_300users_mixed_2026-09-18_20-25-01: 0.0 to 82.3, max step change 13.4
+1.9.3 RSS change per step by region transition, mixed realization
+  within a region        n =  174016  mean  -0.01 dB  sd  3.19 dB  median |change|  1.95 dB
+  crossing, same state   n =    6811  mean  -0.33 dB  sd 10.69 dB  median |change|  5.18 dB
+  LOS to NLOS            n =    2811  mean -10.57 dB  sd 12.10 dB  median |change|  9.86 dB
+  NLOS to LOS            n =    2830  mean +12.07 dB  sd 14.06 dB  median |change| 11.68 dB
+1.9.6 estimated angle (8 x 4 panel), mixed realization: azimuth error by propagation state and true azimuth
+  LOS: n 143486, median 1.23, P90 28.7, P95 43.7 deg
+  NLOS: n 43282, median 27.64, P90 52.3, P95 88.4 deg
+  true az  0-20: n    722, in LOS tail (> 28.7)  10.4 %, mean signed error in tail +49.5, median estimate in tail 57.0
+  true az 20-35: n  14634, in LOS tail (> 28.7)   4.7 %, mean signed error in tail +48.5, median estimate in tail 67.0
+  true az 35-55: n  72139, in LOS tail (> 28.7)   0.5 %, mean signed error in tail +57.1, median estimate in tail 111.0
+  true az 55-70: n  38132, in LOS tail (> 28.7)  24.6 %, mean signed error in tail +47.0, median estimate in tail 112.0
+  true az 70-90: n  17859, in LOS tail (> 28.7)  21.4 %, mean signed error in tail +32.6, median estimate in tail 106.0
+  users with tail reports: 277 of 300; largest tail share per user 0.28
+1.14.6 RSS change per step by step type, uniform NLOS realization
+  all           n  186468  mean -0.00 dB  sd 4.56 dB
+  straight 4 m  n  110923  mean +0.01 dB  sd 4.03 dB
+  diagonal      n   74714  mean -0.02 dB  sd 5.26 dB

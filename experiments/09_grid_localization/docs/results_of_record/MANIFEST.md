@@ -652,3 +652,10 @@ Result: re-tuning chose deeper forests (maximum depth 22–28 against 15). Rando
 falls by 0.2–1.3 m. With per-depth tuning the history gain of the best model stays positive under NLOS
 (+12.44 m without AoA, +7.46 m with) and mixed propagation (+6.63 m, +3.30 m), and becomes negative in UMi LOS
 (−0.52 m without AoA, −1.16 m with; the best model with history is XGBoost at h = 3). The networks were not re-tuned.
+
+## `data_checks_2026_12/` — step lengths, RSS changes and angle errors of the stored data (review items 1.9 and 1.14.6)
+
+`checks_1_9.py` reads the stored simulation data (macro cell: `grid_25x25/sim_data_300users_2026-07-25_11-46-11`, uniform
+NLOS, and `grid_25x25/sim_data_300users_mixed_2026-09-18_20-25-01`, mixed) and prints the grid cells closer than 10 m to
+the center BS, the step lengths of the walks, the RSS change per step within and between regions, the RSS change by step
+type, the azimuth range, and the error of the estimated angle by propagation state. Output in `checks_1_9_output.txt`.
